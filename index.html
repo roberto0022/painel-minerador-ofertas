@@ -110,6 +110,17 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <main id="funnel" class="grid" style="display:none;grid-template-columns:1fr">
 <section class="card"><h2>Mapa de páginas de destino do lead</h2>
 <p>Descubra as páginas do funil de uma oferta: anúncio → página → VSL → checkout → order bump → upsell/downsell → obrigado. Informe o domínio ou a URL da página e o painel gera os caminhos prováveis, classifica cada etapa e testa quais respondem. Página que não responde ou não foi vista fica [PROVA PENDENTE] — nunca inventamos URL como confirmada.</p>
+<h3>Visualizador embutido</h3>
+<p>Veja anúncio, página, funil e checkout dentro do painel. Alguns sites bloqueiam incorporação; nesse caso use Abrir fora.</p>
+<label>URL para visualizar</label><input id="viewUrl" placeholder="https://...">
+<button onclick="embedView()">Visualizar aqui</button>
+<button class="ghost" onclick="embedStage('')">Página</button>
+<button class="ghost" onclick="embedStage('/checkout')">Checkout</button>
+<button class="ghost" onclick="embedStage('/upsell')">Upsell</button>
+<button class="ghost" onclick="embedStage('/downsell')">Downsell</button>
+<button class="ghost" onclick="embedStage('/obrigado')">Obrigado</button>
+<button class="ghost" id="viewExternal">Abrir fora</button>
+<iframe id="embedFrame" title="Visualizador embutido" style="width:100%;height:70vh;border:1px solid #334155;border-radius:12px;background:#fff" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" loading="lazy"></iframe>
 <h3>Scraper de anúncios e ofertas</h3>
 <p>Busque na Biblioteca de Anúncios da Meta pela Apify, extraia os links dos sites anunciados e mapeie o funil completo de cada domínio encontrado. Usa seu token salvo e o crédito grátis enquanto durar; Actor oficial apify~facebook-ads-scraper.</p>
 <label>Palavra-chave do anúncio</label><input id="adsKeyword" placeholder="caderno de leitura">
@@ -292,7 +303,7 @@ currentRun=d.data||d;await pollRun();
 let links=[...extractLinks(lastItems)].filter(u=>!/facebook\.com|fb\.com|instagram\.com|meta\.com/i.test(u));
 let domains=[...new Set(links.map(u=>{try{return new URL(u).origin}catch{return null}}).filter(Boolean))];
 $('adsStatus').textContent=lastItems.length+' anúncios raspados, '+links.length+' links de sites, '+domains.length+' domínios.';
-$('adsResults').innerHTML=links.slice(0,60).map(u=>`<div class="funnelStep"><span class="badge">${classifyLink(u)}</span><span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></span></div>`).join('')
+$('adsResults').innerHTML=links.slice(0,60).map(u=>`<div class="funnelStep"><span class="badge">${classifyLink(u)}</span><span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a> <button class="ghost" onclick="document.getElementById('viewUrl').value='${esc(u)}';embedView();window.scrollTo(0,0)">Ver embutido</button></span></div>`).join('')
 +domains.map(dom=>`<p><button class="ghost" onclick="document.getElementById('funnelUrl').value='${dom}';document.getElementById('mapFunnel').click()">Mapear funil completo de ${esc(dom)}</button></p>`).join('')
 +'<p>Use Importar resultados na aba Conexões para transformar os anúncios em ofertas do painel.</p>'}
 catch(e){$('adsStatus').textContent='Erro: '+e.message;toast('Erro no scraper de anúncios',e.message)}};
@@ -429,4 +440,11 @@ $('apiHealth').innerHTML='Testando...';let out=[];
 for(let[n,f]of checks){try{out.push(n+': '+(await f()?'OK':'falhou'))}catch{out.push(n+': falhou')}}
 $('apiHealth').innerHTML=out.map(x=>`<div class="funnelStep"><span>${esc(x)}</span></div>`).join('');
 logEvent('APIs',out.join(', '))};
+
+function embedView(){let u=$('viewUrl').value.trim();if(!u){toast('URL vazia','Cole a URL do anúncio, página ou checkout.');return}
+if(!/^https?:\/\//i.test(u))u='https://'+u;$('viewUrl').value=u;$('embedFrame').src=u;
+logEvent('Visualizador',u)}
+function embedStage(path){let u=$('viewUrl').value.trim();if(!u){toast('URL vazia','Cole primeiro a URL base.');return}
+try{let x=new URL(/^https?:\/\//i.test(u)?u:'https://'+u);x.pathname=path||'/';$('viewUrl').value=x.href;embedView()}catch(e){toast('URL inválida',e.message)}}
+$('viewExternal').onclick=()=>{let u=$('viewUrl').value.trim();if(u)window.open(u,'_blank')};
 </script></body></html>
