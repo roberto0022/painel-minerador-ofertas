@@ -6,9 +6,20 @@
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}.metric b{font-size:26px;display:block}
 .offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.offer{cursor:pointer}.offer:hover{border-color:#f5b301}.badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#233044;font-size:12px;margin:2px}.ok{background:#123d24}.mid{background:#3d3412}.bad{background:#4a1717}.bar{height:8px;background:#223;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#f5b301}
 dialog{width:min(760px,94vw);background:#121922;color:#fff;border:1px solid #334;border-radius:16px}code{background:#0d141d;padding:8px;display:block;border-radius:8px;overflow:auto;margin:8px 0}.tabs button.active{background:#fff}
+
+body{background:#0a0c0a;background-image:radial-gradient(circle at 85% -10%,#2a2110 0,transparent 42%)}
+header{border-bottom:2px solid #f5b301}h1{letter-spacing:-.5px}h1::before{content:'◉ ';color:#f5b301}
+.card{border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.35)}.offer{border-left:4px solid #334}.offer:hover{border-left-color:#f5b301;transform:translateY(-2px)}
+button{border-radius:4px;text-transform:uppercase;letter-spacing:.4px;font-size:12px}input,select,textarea{border-radius:4px}
+input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;outline-offset:1px}
+.metric b{font-variant-numeric:tabular-nums;color:#f5b301}.badge{border-radius:3px;text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+.tabs button{padding:11px 16px}.warn{border-radius:4px;border-left:5px solid #f5b301}
+.repo{border-top:1px solid #223;padding:12px 0}.repo a{color:#f5b301;font-weight:700}
+.funnelStep{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #223;padding:10px 0}.funnelStep a{color:#9fd0ff;word-break:break-all}
+@media(max-width:850px){header,.grid{padding-left:14px;padding-right:14px}.warn{margin:12px 14px}}
 </style></head><body>
 <header><h1>Painel Minerador de Ofertas</h1><div class="sub">Validação avançada • <span id="clock"></span> • Lovable: oferta-funnel-radar.lovable.app</div>
-<div class="tabs"><button id="tabPanel" class="active">Painel</button><button id="tabConn" class="ghost">Conexões MCP</button></div></header>
+<div class="tabs"><button id="tabPanel" class="active">Painel</button><button id="tabConn" class="ghost">Conexões MCP</button><button id="tabFunnel" class="ghost">Mapa do Funil</button><button id="tabAI" class="ghost">IA + Open Source</button></div></header>
 <div class="warn">Anúncio ativo é sinal de investimento, não prova de lucro. O que não foi visto fica <b>[PROVA PENDENTE]</b>.</div>
 <main id="panel" class="grid">
 <aside class="card"><h3>Filtros avançados de validação</h3>
@@ -49,6 +60,26 @@ dialog{width:min(760px,94vw);background:#121922;color:#fff;border:1px solid #334
 <section class="card"><h3>Conector Lovable MCP</h3><p>Claude Code/Claude conectam aqui para criar, editar e publicar projetos Lovable.</p><code>https://mcp.lovable.dev</code><button data-copy="https://mcp.lovable.dev">Copiar URL</button>
 <p>Projeto: Painel Minerador de Ofertas<br>Publicado: https://oferta-funnel-radar.lovable.app</p></section>
 </main>
+
+<main id="funnel" class="grid" style="display:none;grid-template-columns:1fr">
+<section class="card"><h2>Mapa de páginas de destino do lead</h2>
+<p>Descubra as páginas do funil de uma oferta: anúncio → página → VSL → checkout → order bump → upsell/downsell → obrigado. Informe o domínio ou a URL da página e o painel gera os caminhos prováveis, classifica cada etapa e testa quais respondem. Página que não responde ou não foi vista fica [PROVA PENDENTE] — nunca inventamos URL como confirmada.</p>
+<label>Domínio ou URL da oferta</label><input id="funnelUrl" placeholder="exemplo.com.br ou https://exemplo.com.br/pagina">
+<label>Oferta do painel para salvar o mapa (opcional)</label><select id="funnelOffer"><option value="">Não salvar</option></select>
+<button id="mapFunnel">Mapear funil agora</button><button class="ghost" id="funnelApify">Mapear com Apify (Actor web scraper)</button>
+<p id="funnelStatus"></p><div id="funnelResults"></div></section></main>
+<main id="ai" class="grid" style="display:none;grid-template-columns:1fr">
+<section class="card"><h2>IA integrada via MCP + ferramentas open source</h2>
+<p>Busque repositórios de IA e MCP no GitHub em tempo real, veja licença e estrelas, monte sua configuração MCP e copie os comandos do Claude Code. Ferramentas open source completas entram no painel sem custo de licença — confira sempre a licença de cada repo antes de usar comercialmente.</p>
+<label>Buscar no GitHub</label><input id="ghQuery" value="mcp server ai" placeholder="mcp, agente ia, web scraping, ad library">
+<button id="ghSearch">Buscar repositórios</button>
+<div id="ghPresets"></div><p id="ghStatus"></p><div id="ghResults"></div>
+<h3>Sua configuração MCP montada</h3><code id="mcpConfig">{"mcpServers":{"apify":{"type":"http","url":"https://mcp.apify.com"},"lovable":{"type":"http","url":"https://mcp.lovable.dev"}}}</code>
+<button id="copyMcp">Copiar .mcp.json</button>
+<h3>Prompt pronto para o Claude Code analisar uma oferta</h3>
+<label>Oferta</label><select id="aiOffer"></select>
+<button id="aiPromptBtn">Gerar prompt de análise</button><code id="aiPrompt"></code><button class="ghost" id="copyPrompt">Copiar prompt</button>
+</section></main>
 <dialog id="detail"></dialog>
 <script>
 let base=[],offers=JSON.parse(localStorage.getItem('mineradorOffers')||'null');
@@ -86,12 +117,62 @@ $('clear').onclick=()=>clearFilters();$('add').onclick=()=>editOffer(null);
 $('restore').onclick=()=>{offers=structuredClone(base);save();render()};
 $('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ofertas:offers},null,2)],{type:'application/json'}));a.download='ofertas.json';a.click()};
 $('import').onchange=async e=>{let d=JSON.parse(await e.target.files[0].text());offers=d.ofertas||d;save();render()};
-$('tabPanel').onclick=()=>{$('panel').style.display='grid';$('conn').style.display='none'};$('tabConn').onclick=()=>{$('panel').style.display='none';$('conn').style.display='grid'};
+function showTab(id){['panel','conn','funnel','ai'].forEach(x=>$(x).style.display=x==id?'grid':'none');
+[['tabPanel','panel'],['tabConn','conn'],['tabFunnel','funnel'],['tabAI','ai']].forEach(([b,x])=>$(b).className=x==id?'active':'ghost')}
+$('tabPanel').onclick=()=>showTab('panel');$('tabConn').onclick=()=>showTab('conn');$('tabFunnel').onclick=()=>showTab('funnel');$('tabAI').onclick=()=>showTab('ai');
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiado'});
 ['stApify','stClaude'].forEach(id=>{$(id).value=localStorage.getItem(id)||'Não conectado';$(id).onchange=()=>localStorage.setItem(id,$(id).value)});
 $('saveToken').onclick=()=>{localStorage.setItem('apifyTokenLocal',$('tokenApify').value);$('tokenApify').value='';$('tokenMsg').textContent='Salvo só neste navegador, mascarado.'};
+
+// ===== Mapa do funil: páginas de destino do lead =====
+const FUNNEL_PATHS=[['Página de vendas',''],['Página de vendas','/pagina'],['VSL','/vsl'],['VSL','/video'],['Quiz','/quiz'],['Checkout','/checkout'],['Checkout','/comprar'],['Checkout','/pay'],['Order bump','/order-bump'],['Order bump','/bump'],['Upsell','/upsell'],['Upsell','/oferta-especial'],['Downsell','/downsell'],['Downsell','/back'],['Obrigado','/obrigado'],['Obrigado','/thank-you'],['Área de membros','/login'],['Área de membros','/membros'],['WhatsApp','/whatsapp'],['Bio/Links','/bio']];
+function funnelBase(v){v=v.trim();if(!v)return null;if(!/^https?:\/\//i.test(v))v='https://'+v;
+try{let u=new URL(v);return u.origin}catch{return null}}
+async function probe(url){try{let c=new AbortController();setTimeout(()=>c.abort(),6000);
+await fetch(url,{mode:'no-cors',signal:c.signal});return 'responde (status não legível no navegador)'}
+catch{return '[PROVA PENDENTE] não respondeu daqui'}}
+$('mapFunnel').onclick=async()=>{let base=funnelBase($('funnelUrl').value);
+if(!base){$('funnelStatus').textContent='Informe um domínio válido.';return}
+$('funnelStatus').textContent='Testando '+FUNNEL_PATHS.length+' caminhos em '+base+' ...';
+let rows=[];for(let [etapa,path] of FUNNEL_PATHS){let url=base+path;let st=await probe(url);rows.push({etapa,url,st});
+$('funnelResults').innerHTML=rows.map(r=>`<div class="funnelStep"><span class="badge">${r.etapa}</span><span><a href="${r.url}" target="_blank" rel="noopener">${r.url}</a><br>${r.st}</span></div>`).join('')}
+$('funnelStatus').textContent='Mapa gerado. Confirme abrindo cada link: só vira prova o que você viu na página.';
+let oid=$('funnelOffer').value;if(oid){let o=offers.find(x=>x.id==oid);if(o){o.funil=rows.map(r=>[r.etapa,r.url+' — '+r.st]);save();render();
+$('funnelStatus').textContent+=' Mapa salvo na oferta '+o.nome+'.'}}};
+$('funnelApify').onclick=()=>{let base=funnelBase($('funnelUrl').value);if(!base){$('funnelStatus').textContent='Informe o domínio primeiro.';return}
+showTab('conn');$('actorId').value='apify~web-scraper';
+$('actorInput').value=JSON.stringify({startUrls:[{url:base}],maxCrawlPages:30},null,2);
+$('runStatus').textContent='Actor e input prontos. Salve o token e clique Executar Actor; depois importe os resultados.'};
+// ===== IA via MCP + GitHub open source =====
+let mcpServers={apify:{type:'http',url:'https://mcp.apify.com'},lovable:{type:'http',url:'https://mcp.lovable.dev'}};
+function renderMcp(){$('mcpConfig').textContent=JSON.stringify({mcpServers},null,2)}
+const GH_PRESETS=[['MCP servers','topic:mcp-server'],['Agentes IA','topic:ai-agents language:python'],['Web scraping','topic:web-scraping'],['Meta Ads Library','facebook ads library scraper'],['Automação','topic:automation ai'],['LLM local','topic:llm local']];
+$('ghPresets').innerHTML=GH_PRESETS.map((p,i)=>`<button class="ghost" onclick="ghPreset(${i})">${p[0]}</button>`).join('');
+function ghPreset(i){$('ghQuery').value=GH_PRESETS[i][1];$('ghSearch').click()}
+$('ghSearch').onclick=async()=>{let q=$('ghQuery').value.trim();if(!q)return;
+$('ghStatus').textContent='Buscando no GitHub...';
+try{let r=await fetch('https://api.github.com/search/repositories?q='+encodeURIComponent(q)+'&sort=stars&order=desc&per_page=12',
+{headers:{Accept:'application/vnd.github+json'}});let d=await r.json();
+if(!r.ok)throw new Error(d.message||('HTTP '+r.status));
+$('ghStatus').textContent=d.total_count+' repositórios encontrados. Mostrando os 12 com mais estrelas.';
+$('ghResults').innerHTML=d.items.map(repo=>`<div class="repo"><a href="${repo.html_url}" target="_blank" rel="noopener">${repo.full_name}</a>
+<span class="badge">★ ${repo.stargazers_count}</span><span class="badge">${repo.language||'—'}</span>
+<span class="badge">${repo.license?repo.license.spdx_id:'licença [PROVA PENDENTE]'}</span>
+<p>${(repo.description||'Sem descrição').replace(/</g,'&lt;')}</p>
+<button class="ghost" onclick="addMcp('${repo.name.replace(/[^a-zA-Z0-9_-]/g,'')}','${repo.html_url}')">Adicionar ao meu MCP</button>
+<button class="ghost" onclick="navigator.clipboard.writeText('git clone ${repo.clone_url}')">Copiar git clone</button></div>`).join('')}
+catch(e){$('ghStatus').textContent='Erro GitHub: '+e.message}};
+function addMcp(name,url){mcpServers[name]={type:'http',url:'https://mcp.apify.com',repo:url};renderMcp();
+$('ghStatus').textContent=name+' adicionado à configuração. Ajuste a URL do servidor MCP conforme o README do repo antes de usar.'}
+$('copyMcp').onclick=()=>navigator.clipboard.writeText($('mcpConfig').textContent);
+$('aiPromptBtn').onclick=()=>{let o=offers.find(x=>x.id==$('aiOffer').value);if(!o)return;
+$('aiPrompt').textContent='Use os MCPs Apify e Lovable configurados neste projeto. Analise a oferta "'+o.nome+'" ('+o.nicho+', nota '+o.nota+', '+(o.anuncios_ativos??'[PROVA PENDENTE]')+' anúncios, '+(o.dias_no_ar??'[PROVA PENDENTE]')+' dias, '+o.preco+'). Fonte: '+o.fonte+'. Decisão atual: '+o.decisao+' Mapeie as páginas de destino do lead (página, VSL, checkout, bump, upsell, downsell), sem comprar e sem copiar material de terceiros. O que não for visto fica [PROVA PENDENTE]. Termine com o próximo teste mais barato.'};
+$('copyPrompt').onclick=()=>navigator.clipboard.writeText($('aiPrompt').textContent);
+function fillOfferSelects(){let opts=offers.map(o=>`<option value="${o.id}">${o.nome}</option>`).join('');
+$('aiOffer').innerHTML=opts;$('funnelOffer').innerHTML='<option value="">Não salvar</option>'+opts}
+
 fetch('ofertas.json').then(r=>r.json()).then(d=>{base=d.ofertas;if(!offers)offers=structuredClone(base);
-[...new Set(offers.map(o=>o.nicho))].forEach(n=>$('nicho').innerHTML+=`<option>${n}</option>`);render()});
+[...new Set(offers.map(o=>o.nicho))].forEach(n=>$('nicho').innerHTML+=`<option>${n}</option>`);render();fillOfferSelects()});
 
 // ===== Conector Apify completo (REST v2 + MCP) =====
 const APIFY='https://api.apify.com/v2';let currentRun=null,lastItems=[];
