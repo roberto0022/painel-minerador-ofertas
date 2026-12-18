@@ -72,6 +72,13 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <main id="funnel" class="grid" style="display:none;grid-template-columns:1fr">
 <section class="card"><h2>Mapa de páginas de destino do lead</h2>
 <p>Descubra as páginas do funil de uma oferta: anúncio → página → VSL → checkout → order bump → upsell/downsell → obrigado. Informe o domínio ou a URL da página e o painel gera os caminhos prováveis, classifica cada etapa e testa quais respondem. Página que não responde ou não foi vista fica [PROVA PENDENTE] — nunca inventamos URL como confirmada.</p>
+<h3>Scraper de anúncios e ofertas</h3>
+<p>Busque na Biblioteca de Anúncios da Meta pela Apify, extraia os links dos sites anunciados e mapeie o funil completo de cada domínio encontrado. Usa seu token salvo e o crédito grátis enquanto durar; Actor oficial apify~facebook-ads-scraper.</p>
+<label>Palavra-chave do anúncio</label><input id="adsKeyword" placeholder="caderno de leitura">
+<label>País</label><input id="adsCountry" value="BR">
+<button id="scrapeAds">Raspar anúncios e achar os sites</button>
+<p id="adsStatus"></p><div id="adsResults"></div>
+<h3>Mapear um domínio</h3>
 <label>Domínio ou URL da oferta</label><input id="funnelUrl" placeholder="exemplo.com.br ou https://exemplo.com.br/pagina">
 <label>Oferta do painel para salvar o mapa (opcional)</label><select id="funnelOffer"><option value="">Não salvar</option></select>
 <button id="mapFunnel">Mapear funil agora</button><button class="ghost" id="funnelApify">Mapear com Apify (Actor web scraper)</button>
@@ -179,6 +186,31 @@ $('funnelApify').onclick=()=>{let base=funnelBase($('funnelUrl').value);if(!base
 showTab('conn');$('actorId').value='apify~web-scraper';
 $('actorInput').value=JSON.stringify({startUrls:[{url:base}],maxCrawlPages:30},null,2);
 $('runStatus').textContent='Actor e input prontos. Salve o token e clique Executar Actor; depois importe os resultados.'};
+
+// ===== Scraper de anúncios/ofertas + links do funil =====
+function extractLinks(obj,out=new Set()){if(!obj)return out;
+if(typeof obj=='string'){let m=obj.match(/https?:\/\/[^\s"'<>]+/gi);if(m)m.forEach(u=>out.add(u.replace(/[),.]+$/,'')))}
+else if(Array.isArray(obj))obj.forEach(x=>extractLinks(x,out));
+else if(typeof obj=='object')Object.values(obj).forEach(x=>extractLinks(x,out));return out}
+function classifyLink(u){let p=u.toLowerCase();
+if(/checkout|pay\.|comprar|payment/.test(p))return'Checkout';if(/upsell|oferta-especial/.test(p))return'Upsell';
+if(/downsell|back-/.test(p))return'Downsell';if(/bump/.test(p))return'Order bump';
+if(/obrigado|thank/.test(p))return'Obrigado';if(/vsl|video/.test(p))return'VSL';
+if(/quiz/.test(p))return'Quiz';if(/whatsapp|wa\.me/.test(p))return'WhatsApp';return'Página de destino'}
+$('scrapeAds').onclick=async()=>{let kw=$('adsKeyword').value.trim();
+if(!kw){toast('Palavra-chave vazia','Informe o termo do anúncio.');return}
+try{$('adsStatus').textContent='Raspando anúncios de "'+kw+'" na Biblioteca da Meta...';
+let input={searchTerms:[kw],country:$('adsCountry').value.trim()||'BR',maxItems:50};
+let d=await apify('/acts/apify~facebook-ads-scraper/runs',{method:'POST',body:JSON.stringify(input)});
+currentRun=d.data||d;await pollRun();
+let links=[...extractLinks(lastItems)].filter(u=>!/facebook\.com|fb\.com|instagram\.com|meta\.com/i.test(u));
+let domains=[...new Set(links.map(u=>{try{return new URL(u).origin}catch{return null}}).filter(Boolean))];
+$('adsStatus').textContent=lastItems.length+' anúncios raspados, '+links.length+' links de sites, '+domains.length+' domínios.';
+$('adsResults').innerHTML=links.slice(0,60).map(u=>`<div class="funnelStep"><span class="badge">${classifyLink(u)}</span><span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></span></div>`).join('')
++domains.map(dom=>`<p><button class="ghost" onclick="document.getElementById('funnelUrl').value='${dom}';document.getElementById('mapFunnel').click()">Mapear funil completo de ${esc(dom)}</button></p>`).join('')
++'<p>Use Importar resultados na aba Conexões para transformar os anúncios em ofertas do painel.</p>'}
+catch(e){$('adsStatus').textContent='Erro: '+e.message;toast('Erro no scraper de anúncios',e.message)}};
+
 // ===== IA via MCP + GitHub open source =====
 let mcpServers={apify:{type:'http',url:'https://mcp.apify.com'},lovable:{type:'http',url:'https://mcp.lovable.dev'}};
 function renderMcp(){$('mcpConfig').textContent=JSON.stringify({mcpServers},null,2)}
