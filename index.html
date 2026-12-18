@@ -79,6 +79,9 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <option value="custom">Outro nicho, digitar abaixo</option></select>
 <label>Âncora de preço</label><input id="minePrice2" value="R$47">
 <label>Gatilho do nicho</label><input id="mineNiche2" value="caderno de leitura">
+<label>Token Apify neste aparelho, uma vez só</label><input type="password" id="tokenMineradas" placeholder="cole seu token painel-minerador">
+<button class="ghost" id="saveTokenMineradas">Salvar token neste aparelho</button>
+<p><a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Abrir Apify para criar ou ver token</a></p>
 <button id="mineNow">Minerar ofertas agora</button>
 <p id="mineradasStatus"></p><p id="mineradasCount"></p><div id="mineradasList"></div></section>
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
@@ -480,4 +483,11 @@ $('mineradasStatus').textContent=$('mineStatus').textContent;renderMineradas()}}
 $('nicheSelect').onchange=()=>{let v=$('nicheSelect').value;if(v=='custom')return;
 let[pr,ni]=v.split('|');$('minePrice2').value=pr;$('mineNiche2').value=ni;
 logEvent('Nicho selecionado',ni+' '+pr)};
+
+$('saveTokenMineradas').onclick=()=>{let t=$('tokenMineradas').value.trim();
+if(!t){toast('Token vazio','Cole o token primeiro.');return}
+localStorage.setItem('apifyToken',t);$('tokenApify').value=t;
+$('mineradasStatus').textContent='Token salvo neste aparelho. Agora clique em Minerar ofertas agora.';
+toast('Token salvo','Neste aparelho, mascarado.',true)};
+if(localStorage.getItem('apifyToken'))$('mineradasStatus').textContent='Token já salvo neste aparelho.';
 </script></body></html>
