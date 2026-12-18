@@ -171,7 +171,16 @@ x.fillStyle='#9fb0c3';x.fillText(String(o.nome).slice(0,10),i*bw+12,192)});
 $('chartLegend').textContent='Top 10 por oportunidade nos filtros atuais. Verde nota 8+, âmbar 6-7, vermelho abaixo de 6.'}
 let cmp=[];function compare(id,on){cmp=on?[...cmp,id].slice(-2):cmp.filter(x=>x!=id);if(cmp.length==2){let a=offers.find(o=>o.id==cmp[0]),b=offers.find(o=>o.id==cmp[1]);show(`<h2>Comparar</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[a,b].map(o=>`<div><h3>${o.nome}</h3><p>Nota ${o.nota} • Oportunidade ${opp(o)}<br>${o.anuncios_ativos??'?'} anúncios • ${o.dias_no_ar??'?'} dias<br>${o.preco}<br>${esc(o.decisao)}</p></div>`).join('')}</div>`)}}
 function show(h){$('detail').innerHTML=h+'<button onclick="detailEl.close()">Fechar</button>';detailEl.showModal()}const detailEl=$('detail');
-function detail(id){let o=offers.find(x=>x.id==id),s=seal(o);show(`<h2>${esc(o.nome)}</h2><span class="badge ${s[1]}">${s[0]}</span><p><b>Fonte:</b> ${esc(o.fonte)}</p><p><b>Decisão:</b> ${esc(o.decisao)}</p><p><b>Próximo teste:</b> ${esc(o.proximo_teste||'[PROVA PENDENTE]')}</p><h3>Funil</h3>${(o.funil||[]).map(x=>`<p><b>${esc(x[0])}:</b> ${esc(x[1])}</p>`).join('')}<h3>Criativo campeão 0–5</h3>${Object.entries(o.criativo||{}).map(([k,v])=>`<p>${esc(k)}: ${esc(v)}<span class="bar"><i style="width:${v*20}%"></i></span></p>`).join('')}<h3>Mapa de atenção — inferência, não heatmap real</h3>${(o.mapa||[]).map(x=>`<p>${esc(x[0])} ${esc(x[1])}%<span class="bar"><i style="width:${x[1]}%"></i></span></p>`).join('')}<p>Última leitura: ${esc(o.leitura||'')}</p><button onclick="recheck('${o.id}')">Marcar reconferida hoje</button><button class="ghost" onclick="editOffer('${o.id}')">Editar</button><button class="ghost" onclick="delOffer('${o.id}')">Excluir</button>`)}
+function detail(id){let o=offers.find(x=>x.id==id),s=seal(o);show(`<h2>${esc(o.nome)}</h2><span class="badge ${s[1]}">${s[0]}</span><p><b>Fonte:</b> ${esc(o.fonte)}</p><p><b>Decisão:</b> ${esc(o.decisao)}</p>
+<h3>Evidência, não impressão</h3>
+<p>Anúncio ativo é sinal de investimento, não prova de lucro. Só vira Validada com ${evidence(o).ok}/${evidence(o).total} evidências conferidas; o resto fica [PROVA PENDENTE].</p>
+${evidence(o).items.map(i=>`<div class="funnelStep"><span class="badge">${i[1]?'Visto':'[PROVA PENDENTE]'}</span><span>${esc(i[0])}</span></div>`).join('')}
+<p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(o.nome)}&search_type=keyword_exact_phrase">Conferir na Biblioteca de Anúncios</a></p>
+<label>Anunciante visto</label><input id="evAnunciante" value="${esc((o.evidencia||{}).anunciante||'')}">
+<label>URL da fonte conferida</label><input id="evFonte" value="${esc((o.evidencia||{}).fonte_url||'')}">
+<label><input type="checkbox" id="evPreco" ${(o.evidencia||{}).preco_visto?'checked':''}> Preço visto na página</label>
+<label><input type="checkbox" id="evFunil" ${(o.evidencia||{}).funil_visto?'checked':''}> Funil aberto e visto</label>
+<button onclick="saveEvidence('${esc(o.id)}')">Salvar evidência conferida hoje</button><p><b>Próximo teste:</b> ${esc(o.proximo_teste||'[PROVA PENDENTE]')}</p><h3>Funil</h3>${(o.funil||[]).map(x=>`<p><b>${esc(x[0])}:</b> ${esc(x[1])}</p>`).join('')}<h3>Criativo campeão 0–5</h3>${Object.entries(o.criativo||{}).map(([k,v])=>`<p>${esc(k)}: ${esc(v)}<span class="bar"><i style="width:${v*20}%"></i></span></p>`).join('')}<h3>Mapa de atenção — inferência, não heatmap real</h3>${(o.mapa||[]).map(x=>`<p>${esc(x[0])} ${esc(x[1])}%<span class="bar"><i style="width:${x[1]}%"></i></span></p>`).join('')}<p>Última leitura: ${esc(o.leitura||'')}</p><button onclick="recheck('${o.id}')">Marcar reconferida hoje</button><button class="ghost" onclick="editOffer('${o.id}')">Editar</button><button class="ghost" onclick="delOffer('${o.id}')">Excluir</button>`)}
 function recheck(id){let o=offers.find(x=>x.id==id);o.leitura=new Date().toISOString().slice(0,10);save();detail(id);render()}
 let editingId=null;
 function editOffer(id){editingId=id;let o=id?offers.find(x=>x.id==id):null;
@@ -321,6 +330,11 @@ preco:x.preco||x.price||'[PROVA PENDENTE]',nota:x.nota??6,verdicto:'revisar prov
 fonte:'Apify run '+(currentRun?currentRun.id:'')+' em '+new Date().toISOString().slice(0,10),funil:[['Anúncio',x.url||'[PROVA PENDENTE]'],['Página','[PROVA PENDENTE]'],['VSL','[PROVA PENDENTE]'],['Checkout','[PROVA PENDENTE]'],['Order bump','[PROVA PENDENTE]'],['Upsell/downsell','[PROVA PENDENTE]']],criativo:{},mapa:[],leitura:new Date().toISOString().slice(0,10)}));
 offers=[...novas,...offers];save();render();apifyMsg('runStatus',novas.length+' ofertas importadas para o painel.',true)};
 
+
+function saveEvidence(id){let o=offers.find(x=>x.id==id);o.evidencia={anuncios_em:new Date().toISOString().slice(0,10),
+anunciante:$('evAnunciante').value.trim(),fonte_url:$('evFonte').value.trim(),
+preco_visto:$('evPreco').checked,funil_visto:$('evFunil').checked};
+o.ultima_conferencia=o.evidencia.anuncios_em;save();render();toast('Evidência salva',o.nome+' '+evidence(o).ok+'/'+evidence(o).total,true);detail(id)}
 // ===== Ao vivo: registro real de eventos =====
 let liveCount=0;
 function logEvent(tipo,msg){liveCount++;let f=$('liveFeed');if(!f)return;
