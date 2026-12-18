@@ -17,6 +17,10 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 .repo{border-top:1px solid #223;padding:12px 0}.repo a{color:#f5b301;font-weight:700}
 .funnelStep{display:flex;gap:10px;align-items:flex-start;border-top:1px solid #223;padding:10px 0}.funnelStep a{color:#9fd0ff;word-break:break-all}
 @media(max-width:850px){header,.grid{padding-left:14px;padding-right:14px}.warn{margin:12px 14px}}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:99;display:grid;gap:8px;max-width:min(420px,92vw)}
+.toast{background:#1c1111;border:1px solid #b33;border-left:6px solid #e5484d;color:#fff;padding:12px 14px;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.toast.ok{background:#0f2117;border-color:#2f7d4f;border-left-color:#46a758}.toast b{display:block;margin-bottom:2px}
+.chartWrap{background:#121922;border:1px solid #223044;border-radius:6px;padding:14px;margin-bottom:14px}canvas{width:100%;height:190px}
 </style></head><body>
 <header><h1>Painel Minerador de Ofertas</h1><div class="sub">Validação avançada • <span id="clock"></span> • Lovable: oferta-funnel-radar.lovable.app</div>
 <div class="tabs"><button id="tabPanel" class="active">Painel</button><button id="tabConn" class="ghost">Conexões MCP</button><button id="tabFunnel" class="ghost">Mapa do Funil</button><button id="tabAI" class="ghost">IA + Open Source</button></div></header>
@@ -41,7 +45,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <button class="ghost" id="export">Exportar JSON</button><label>Importar JSON<input type="file" id="import" accept=".json"></label>
 <button class="ghost" id="restore">Restaurar base original</button>
 <h3>Método</h3><p>1. Biblioteca de Anúncios: frase de preço × nicho, um país, só ativos.<br>2. Validar tempo × volume, corte nota 6.<br>3. Reposicionar 60–80% abaixo com material próprio.<br>4. Mapear funil sem comprar nem copiar.</p></aside>
-<section><div class="metrics" id="metrics"></div><div class="offers" id="offers"></div></section>
+<section><div class="metrics" id="metrics"></div><div class="chartWrap"><h3 style="margin:0 0 8px">Gráficos ao vivo</h3><canvas id="chart" width="900" height="220"></canvas><p class="sub" id="chartLegend"></p></div><div class="offers" id="offers"></div></section>
 </main>
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
 <section class="card"><h3>Apify via MCP</h3><p>Conector no Lovable: Connectors → Add custom → MCP server → OAuth.</p><code>https://mcp.apify.com</code><button data-copy="https://mcp.apify.com">Copiar URL</button>
@@ -80,9 +84,15 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <label>Oferta</label><select id="aiOffer"></select>
 <button id="aiPromptBtn">Gerar prompt de análise</button><code id="aiPrompt"></code><button class="ghost" id="copyPrompt">Copiar prompt</button>
 </section></main>
-<dialog id="detail"></dialog>
+<div id="toasts" aria-live="assertive"></div><dialog id="detail"></dialog>
 <script>
-let base=[],offers=JSON.parse(localStorage.getItem('mineradorOffers')||'null');
+let base=[],offers=null;try{offers=JSON.parse(localStorage.getItem('mineradorOffers')||'null')}catch(e){localStorage.removeItem('mineradorOffers')}
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(title,msg,ok=false){let t=document.createElement('div');t.className='toast'+(ok?' ok':'');
+t.innerHTML='<b>'+esc(title)+'</b>'+esc(msg);document.getElementById('toasts').appendChild(t);
+setTimeout(()=>t.remove(),ok?4500:9000)}
+window.addEventListener('error',e=>toast('Erro no painel',e.message||'erro desconhecido'));
+window.addEventListener('unhandledrejection',e=>toast('Erro no painel',(e.reason&&e.reason.message)||String(e.reason)));
 const $=id=>document.getElementById(id);
 setInterval(()=>$('clock').textContent=new Date().toLocaleString('pt-BR'),1000);
 function price(o){let m=String(o.preco||'').replace('.','').match(/R\$\s?([\d,]+)/);return m?parseFloat(m[1].replace(',','.')):null}
@@ -99,10 +109,17 @@ function filtered(){let q=$('q').value.toLowerCase();return offers.filter(o=>
 ).sort((a,b)=>({oportunidade:opp(b)-opp(a),nota:b.nota-a.nota,ads:(b.anuncios_ativos||0)-(a.anuncios_ativos||0),dias:(b.dias_no_ar||0)-(a.dias_no_ar||0),preco:(price(a)??9999)-(price(b)??9999)}[$('ordem').value]))}
 function render(){let f=filtered();$('notaVal').textContent=$('nota').value;
 $('metrics').innerHTML=[['Visíveis',f.length+'/'+offers.length],['Nota média',f.length?(f.reduce((s,o)=>s+o.nota,0)/f.length).toFixed(1):0],['Anúncios somados',f.reduce((s,o)=>s+(o.anuncios_ativos||0),0)],['Maior tempo',Math.max(0,...f.map(o=>o.dias_no_ar||0))+'d']].map(x=>`<div class="card metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
-$('offers').innerHTML=f.map(o=>{let s=seal(o);return `<article class="card offer" onclick="detail('${o.id}')"><span class="badge ${s[1]}">${s[0]}</span><span class="badge">Nota ${o.nota}</span><span class="badge">Oportunidade ${opp(o)}</span><h3>${o.nome}</h3><p>${o.nicho} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${o.preco} • ${o.verdicto}</p><p>${o.decisao}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare('${o.id}',this.checked)"> comparar</label></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>'}
-let cmp=[];function compare(id,on){cmp=on?[...cmp,id].slice(-2):cmp.filter(x=>x!=id);if(cmp.length==2){let a=offers.find(o=>o.id==cmp[0]),b=offers.find(o=>o.id==cmp[1]);show(`<h2>Comparar</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[a,b].map(o=>`<div><h3>${o.nome}</h3><p>Nota ${o.nota} • Oportunidade ${opp(o)}<br>${o.anuncios_ativos??'?'} anúncios • ${o.dias_no_ar??'?'} dias<br>${o.preco}<br>${o.decisao}</p></div>`).join('')}</div>`)}}
+$('offers').innerHTML=f.map(o=>{let s=seal(o);return `<article class="card offer" onclick="detail('${esc(o.id)}')"><span class="badge ${s[1]}">${s[0]}</span><span class="badge">Nota ${o.nota}</span><span class="badge">Oportunidade ${opp(o)}</span><h3>${esc(o.nome)}</h3><p>${esc(o.nicho)} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${esc(o.preco)} • ${esc(o.verdicto)}</p><p>${esc(o.decisao)}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare('${esc(o.id)}',this.checked)"> comparar</label></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>';drawChart(f)}
+function drawChart(f){let c=$('chart');if(!c)return;let x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+if(!f.length){x.fillStyle='#9fb0c3';x.font='16px system-ui';x.fillText('Sem dados nos filtros atuais.',18,40);$('chartLegend').textContent='';return}
+let top=[...f].sort((a,b)=>opp(b)-opp(a)).slice(0,10),max=Math.max(...top.map(opp),1),bw=c.width/top.length;
+top.forEach((o,i)=>{let h=(opp(o)/max)*140;x.fillStyle=o.nota>=8?'#46a758':o.nota>=6?'#f5b301':'#e5484d';
+x.fillRect(i*bw+12,170-h,bw-24,h);x.fillStyle='#e8eef5';x.font='13px system-ui';x.fillText(opp(o),i*bw+14,162-h);
+x.fillStyle='#9fb0c3';x.fillText(String(o.nome).slice(0,14),i*bw+12,192)});
+$('chartLegend').textContent='Top 10 por oportunidade nos filtros atuais. Verde nota 8+, âmbar 6-7, vermelho abaixo de 6.'}
+let cmp=[];function compare(id,on){cmp=on?[...cmp,id].slice(-2):cmp.filter(x=>x!=id);if(cmp.length==2){let a=offers.find(o=>o.id==cmp[0]),b=offers.find(o=>o.id==cmp[1]);show(`<h2>Comparar</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[a,b].map(o=>`<div><h3>${o.nome}</h3><p>Nota ${o.nota} • Oportunidade ${opp(o)}<br>${o.anuncios_ativos??'?'} anúncios • ${o.dias_no_ar??'?'} dias<br>${o.preco}<br>${esc(o.decisao)}</p></div>`).join('')}</div>`)}}
 function show(h){$('detail').innerHTML=h+'<button onclick="detailEl.close()">Fechar</button>';detailEl.showModal()}const detailEl=$('detail');
-function detail(id){let o=offers.find(x=>x.id==id),s=seal(o);show(`<h2>${o.nome}</h2><span class="badge ${s[1]}">${s[0]}</span><p><b>Fonte:</b> ${o.fonte}</p><p><b>Decisão:</b> ${o.decisao}</p><p><b>Próximo teste:</b> ${o.proximo_teste||'[PROVA PENDENTE]'}</p><h3>Funil</h3>${(o.funil||[]).map(x=>`<p><b>${x[0]}:</b> ${x[1]}</p>`).join('')}<h3>Criativo campeão 0–5</h3>${Object.entries(o.criativo||{}).map(([k,v])=>`<p>${k}: ${v}<span class="bar"><i style="width:${v*20}%"></i></span></p>`).join('')}<h3>Mapa de atenção — inferência, não heatmap real</h3>${(o.mapa||[]).map(x=>`<p>${x[0]} ${x[1]}%<span class="bar"><i style="width:${x[1]}%"></i></span></p>`).join('')}<p>Última leitura: ${o.leitura||''}</p><button onclick="recheck('${o.id}')">Marcar reconferida hoje</button><button class="ghost" onclick="editOffer('${o.id}')">Editar</button><button class="ghost" onclick="delOffer('${o.id}')">Excluir</button>`)}
+function detail(id){let o=offers.find(x=>x.id==id),s=seal(o);show(`<h2>${esc(o.nome)}</h2><span class="badge ${s[1]}">${s[0]}</span><p><b>Fonte:</b> ${esc(o.fonte)}</p><p><b>Decisão:</b> ${esc(o.decisao)}</p><p><b>Próximo teste:</b> ${esc(o.proximo_teste||'[PROVA PENDENTE]')}</p><h3>Funil</h3>${(o.funil||[]).map(x=>`<p><b>${esc(x[0])}:</b> ${esc(x[1])}</p>`).join('')}<h3>Criativo campeão 0–5</h3>${Object.entries(o.criativo||{}).map(([k,v])=>`<p>${esc(k)}: ${esc(v)}<span class="bar"><i style="width:${v*20}%"></i></span></p>`).join('')}<h3>Mapa de atenção — inferência, não heatmap real</h3>${(o.mapa||[]).map(x=>`<p>${esc(x[0])} ${esc(x[1])}%<span class="bar"><i style="width:${x[1]}%"></i></span></p>`).join('')}<p>Última leitura: ${esc(o.leitura||'')}</p><button onclick="recheck('${o.id}')">Marcar reconferida hoje</button><button class="ghost" onclick="editOffer('${o.id}')">Editar</button><button class="ghost" onclick="delOffer('${o.id}')">Excluir</button>`)}
 function recheck(id){let o=offers.find(x=>x.id==id);o.leitura=new Date().toISOString().slice(0,10);save();detail(id);render()}
 function editOffer(id){let o=id?offers.find(x=>x.id==id):{id:'oferta-'+Date.now(),nome:'',nicho:'',anuncios_ativos:0,dias_no_ar:0,preco:'',nota:6,verdicto:'',decisao:'',fonte:'',funil:[],criativo:{},mapa:[]};
 let nome=prompt('Nome da oferta',o.nome);if(!nome)return;o.nome=nome;o.nicho=prompt('Nicho',o.nicho)||o.nicho;o.nota=+prompt('Nota 0-10',o.nota)||o.nota;o.preco=prompt('Preço',o.preco)||o.preco;o.decisao=prompt('Decisão',o.decisao)||o.decisao;
@@ -116,13 +133,16 @@ document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',
 $('clear').onclick=()=>clearFilters();$('add').onclick=()=>editOffer(null);
 $('restore').onclick=()=>{offers=structuredClone(base);save();render()};
 $('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ofertas:offers},null,2)],{type:'application/json'}));a.download='ofertas.json';a.click()};
-$('import').onchange=async e=>{let d=JSON.parse(await e.target.files[0].text());offers=d.ofertas||d;save();render()};
+$('import').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());let arr=d.ofertas||d;
+if(!Array.isArray(arr)||!arr.length||!arr[0].nome)throw new Error('JSON sem lista de ofertas válida.');
+offers=arr;save();render();fillOfferSelects();toast('Importado',arr.length+' ofertas importadas.',true)}
+catch(err){toast('Erro ao importar',err.message)}};
 function showTab(id){['panel','conn','funnel','ai'].forEach(x=>$(x).style.display=x==id?'grid':'none');
 [['tabPanel','panel'],['tabConn','conn'],['tabFunnel','funnel'],['tabAI','ai']].forEach(([b,x])=>$(b).className=x==id?'active':'ghost')}
 $('tabPanel').onclick=()=>showTab('panel');$('tabConn').onclick=()=>showTab('conn');$('tabFunnel').onclick=()=>showTab('funnel');$('tabAI').onclick=()=>showTab('ai');
-document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiado'});
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiado'}catch(e){toast('Não copiou','Selecione e copie manualmente: '+b.dataset.copy)}});
 ['stApify','stClaude'].forEach(id=>{$(id).value=localStorage.getItem(id)||'Não conectado';$(id).onchange=()=>localStorage.setItem(id,$(id).value)});
-$('saveToken').onclick=()=>{localStorage.setItem('apifyTokenLocal',$('tokenApify').value);$('tokenApify').value='';$('tokenMsg').textContent='Salvo só neste navegador, mascarado.'};
+$('saveToken').onclick=()=>{if(!$('tokenApify').value.trim()){toast('Token vazio','Cole o token Apify antes de salvar.');return}localStorage.setItem('apifyTokenLocal',$('tokenApify').value.trim());$('tokenApify').value='';$('tokenMsg').textContent='Salvo só neste navegador, mascarado.'};
 
 // ===== Mapa do funil: páginas de destino do lead =====
 const FUNNEL_PATHS=[['Página de vendas',''],['Página de vendas','/pagina'],['VSL','/vsl'],['VSL','/video'],['Quiz','/quiz'],['Checkout','/checkout'],['Checkout','/comprar'],['Checkout','/pay'],['Order bump','/order-bump'],['Order bump','/bump'],['Upsell','/upsell'],['Upsell','/oferta-especial'],['Downsell','/downsell'],['Downsell','/back'],['Obrigado','/obrigado'],['Obrigado','/thank-you'],['Área de membros','/login'],['Área de membros','/membros'],['WhatsApp','/whatsapp'],['Bio/Links','/bio']];
@@ -155,9 +175,9 @@ try{let r=await fetch('https://api.github.com/search/repositories?q='+encodeURIC
 {headers:{Accept:'application/vnd.github+json'}});let d=await r.json();
 if(!r.ok)throw new Error(d.message||('HTTP '+r.status));
 $('ghStatus').textContent=d.total_count+' repositórios encontrados. Mostrando os 12 com mais estrelas.';
-$('ghResults').innerHTML=d.items.map(repo=>`<div class="repo"><a href="${repo.html_url}" target="_blank" rel="noopener">${repo.full_name}</a>
-<span class="badge">★ ${repo.stargazers_count}</span><span class="badge">${repo.language||'—'}</span>
-<span class="badge">${repo.license?repo.license.spdx_id:'licença [PROVA PENDENTE]'}</span>
+$('ghResults').innerHTML=d.items.map(repo=>`<div class="repo"><a href="${repo.html_url}" target="_blank" rel="noopener">${esc(repo.full_name)}</a>
+<span class="badge">★ ${repo.stargazers_count}</span><span class="badge">${esc(repo.language||'—')}</span>
+<span class="badge">${esc(repo.license?repo.license.spdx_id:'licença [PROVA PENDENTE]')}</span>
 <p>${(repo.description||'Sem descrição').replace(/</g,'&lt;')}</p>
 <button class="ghost" onclick="addMcp('${repo.name.replace(/[^a-zA-Z0-9_-]/g,'')}','${repo.html_url}')">Adicionar ao meu MCP</button>
 <button class="ghost" onclick="navigator.clipboard.writeText('git clone ${repo.clone_url}')">Copiar git clone</button></div>`).join('')}
@@ -172,7 +192,7 @@ function fillOfferSelects(){let opts=offers.map(o=>`<option value="${o.id}">${o.
 $('aiOffer').innerHTML=opts;$('funnelOffer').innerHTML='<option value="">Não salvar</option>'+opts}
 
 fetch('ofertas.json').then(r=>r.json()).then(d=>{base=d.ofertas;if(!offers)offers=structuredClone(base);
-[...new Set(offers.map(o=>o.nicho))].forEach(n=>$('nicho').innerHTML+=`<option>${n}</option>`);render();fillOfferSelects()});
+[...new Set(offers.map(o=>o.nicho))].forEach(n=>$('nicho').innerHTML+=`<option>${n}</option>`);render();fillOfferSelects()}).catch(e=>{toast('Erro ao carregar ofertas','ofertas.json não carregou: '+e.message);offers=offers||[];render()});
 
 // ===== Conector Apify completo (REST v2 + MCP) =====
 const APIFY='https://api.apify.com/v2';let currentRun=null,lastItems=[];
@@ -188,7 +208,7 @@ $('testApify').onclick=async()=>{try{let d=await apify('/users/me');let u=d.data
 apifyMsg('apifyStatus','Conectado: '+(u.username||u.email||u.id||'conta Apify'),true)}catch(e){apifyMsg('apifyStatus',e.message,false)}};
 $('searchActors').onclick=async()=>{try{let q=encodeURIComponent($('actorSearch').value);let d=await apify('/store?search='+q+'&limit=10');
 let items=(d.data&&d.data.items)||d.items||[];$('actorResults').innerHTML=items.map(a=>{let id=(a.username||'')+'~'+(a.name||'');
-return `<p><button class="ghost" onclick="document.getElementById('actorId').value='${id}'">${id}</button> ${a.title||''}</p>`}).join('')||'<p>Nenhum Actor encontrado.</p>'}
+return `<p><button class="ghost" onclick="document.getElementById('actorId').value='${esc(id)}'">${esc(id)}</button> ${esc(a.title||'')}</p>`}).join('')||'<p>Nenhum Actor encontrado.</p>'}
 catch(e){apifyMsg('apifyStatus',e.message,false)}};
 $('runActor').onclick=async()=>{try{let id=$('actorId').value.trim().replace('/','~');if(!id)throw new Error('Informe o Actor ID.');
 let input;try{input=JSON.parse($('actorInput').value||'{}')}catch{throw new Error('Input JSON inválido.')}
