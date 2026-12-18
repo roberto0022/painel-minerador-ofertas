@@ -437,6 +437,8 @@ $('mineRun').onclick=async()=>{let term=($('minePrice').value.trim()+' '+$('mine
 if(!$('mineNiche').value.trim()){toast('Nicho vazio','Informe o gatilho do nicho.');return}
 try{$('mineStatus').textContent='Minerando "'+term+'" só ativos...';
 let usedActor=await runAdsActor(term,$('mineCountry').value.trim()||'BR');
+if(lastItems.length<10){logEvent('Mineração','frase exata rendeu pouco, ampliando para o nicho');
+await runAdsActor($('mineNiche').value.trim(),$('mineCountry').value.trim()||'BR')}
 let byDomain={},advertisers=new Set();
 lastItems.forEach(it=>{let links=[...extractLinks(it)].filter(u=>!/facebook\.com|instagram\.com|meta\.com/i.test(u));
 let dom=links.length?new URL(links[0]).origin:'sem domínio [PROVA PENDENTE]';
