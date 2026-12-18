@@ -308,9 +308,7 @@ if(/quiz/.test(p))return'Quiz';if(/whatsapp|wa\.me/.test(p))return'WhatsApp';ret
 $('scrapeAds').onclick=async()=>{let kw=$('adsKeyword').value.trim();
 if(!kw){toast('Palavra-chave vazia','Informe o termo do anúncio.');return}
 try{$('adsStatus').textContent='Raspando anúncios de "'+kw+'" na Biblioteca da Meta...';
-let input={searchTerms:[kw],country:$('adsCountry').value.trim()||'BR',maxItems:50};
-let d=await apify('/acts/apify~facebook-ads-scraper/runs',{method:'POST',body:JSON.stringify(input)});
-currentRun=d.data||d;await pollRun();
+await runAdsActor(kw,$('adsCountry').value.trim()||'BR');
 let links=[...extractLinks(lastItems)].filter(u=>!/facebook\.com|fb\.com|instagram\.com|meta\.com/i.test(u));
 let domains=[...new Set(links.map(u=>{try{return new URL(u).origin}catch{return null}}).filter(Boolean))];
 $('adsStatus').textContent=lastItems.length+' anúncios raspados, '+links.length+' links de sites, '+domains.length+' domínios.';
@@ -459,6 +457,16 @@ function embedStage(path){let u=$('viewUrl').value.trim();if(!u){toast('URL vazi
 try{let x=new URL(/^https?:\/\//i.test(u)?u:'https://'+u);x.pathname=path||'/';$('viewUrl').value=x.href;embedView()}catch(e){toast('URL inválida',e.message)}}
 $('viewExternal').onclick=()=>{let u=$('viewUrl').value.trim();if(u)window.open(u,'_blank')};
 
+
+const ADS_ACTORS=['apify~facebook-ads-scraper','curious_coder~facebook-ads-library-scraper','automation-lab~facebook-ads-library','igolaizola~facebook-ad-library-scraper','jmlp~meta-ad-library-scraper','memo23~facebook-ads-library-scraper-cheerio'];
+async function runAdsActor(term,country){let lastErr;
+for(let actor of ADS_ACTORS){try{logEvent('Actor',actor);
+let d=await apify('/acts/'+actor+'/runs',{method:'POST',body:JSON.stringify({searchTerms:[term],country,maxItems:100})});
+currentRun=d.data||d;await pollRun();return actor}
+catch(e){lastErr=e;logEvent('Actor falhou',actor+': '+e.message);
+if(!/402|403|429|quota|cota|limit|credit|insufficient/i.test(e.message))throw e}}
+throw lastErr||new Error('Todos os Actors de mineração falharam')}
+
 function minePreset(p,n){$('minePrice').value=p;$('mineNiche').value=n}
 function scoreOffer(ads,days,others,priceNum){let a=ads>80?3:ads>30?2:ads>10?1:0;
 let d=days==null?0:days>30?2:days>=7?1:0;let o=others>=4?2:others>=2?1:0;
@@ -467,8 +475,7 @@ return{total,parts:'anúncios '+a+'/3, dias '+d+'/2, anunciantes '+o+'/2, preço
 $('mineRun').onclick=async()=>{let term=($('minePrice').value.trim()+' '+$('mineNiche').value.trim()).trim();
 if(!$('mineNiche').value.trim()){toast('Nicho vazio','Informe o gatilho do nicho.');return}
 try{$('mineStatus').textContent='Minerando "'+term+'" só ativos...';
-let d=await apify('/acts/apify~facebook-ads-scraper/runs',{method:'POST',body:JSON.stringify({searchTerms:[term],country:$('mineCountry').value.trim()||'BR',maxItems:100})});
-currentRun=d.data||d;await pollRun();
+let usedActor=await runAdsActor(term,$('mineCountry').value.trim()||'BR');
 let byDomain={},advertisers=new Set();
 lastItems.forEach(it=>{let links=[...extractLinks(it)].filter(u=>!/facebook\.com|instagram\.com|meta\.com/i.test(u));
 let dom=links.length?new URL(links[0]).origin:'sem domínio [PROVA PENDENTE]';
