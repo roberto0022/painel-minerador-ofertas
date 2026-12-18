@@ -67,6 +67,9 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <h3>Estado das conexões</h3><div id="apiHealth"></div>
 <button id="apiCheck">Testar todas as APIs</button></section><section id="tab-mineradas" class="tab"><h2>Ofertas mineradas ao vivo</h2>
 <p>Só ofertas vindas da mineração, separadas da base original, com nota da rubrica, links da página e do anúncio e a oferta completa. Atualiza sozinha quando uma mineração termina.</p>
+<label>Âncora de preço</label><input id="minePrice2" value="R$47">
+<label>Gatilho do nicho</label><input id="mineNiche2" value="caderno de leitura">
+<button id="mineNow">Minerar ofertas agora</button>
 <p id="mineradasCount"></p><div id="mineradasList"></div></section></main>
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
 <section class="card"><h3>Apify via MCP</h3><p>Conector no Lovable: Connectors → Add custom → MCP server → OAuth.</p><code>https://mcp.apify.com</code><button data-copy="https://mcp.apify.com">Copiar URL</button>
@@ -457,4 +460,8 @@ ${(o.funil||[]).map(f=>{let u=(f.match(/https?:\/\/\S+/)||[])[0];return u?`<div 
 <button onclick="detail('${esc(o.id)}')">Oferta completa</button></article>`).join('')
 :'<p>Nenhuma oferta minerada ainda. Rode a Mineração completa na aba Mapa do Funil e ela aparece aqui ao vivo.</p>'}
 setInterval(renderMineradas,3000);renderMineradas();
+
+$('mineNow').onclick=()=>{$('minePrice').value=$('minePrice2').value;$('mineNiche').value=$('mineNiche2').value;
+document.querySelector('[data-tab=funil]').click();$('mineRun').click();
+logEvent('Mineração','botão Mineradas acionado')};
 </script></body></html>
