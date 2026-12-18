@@ -422,7 +422,7 @@ $('viewExternal').onclick=()=>{let u=$('viewUrl').value.trim();if(u)window.open(
 const ADS_ACTORS=['apify~facebook-ads-scraper','curious_coder~facebook-ads-library-scraper','automation-lab~facebook-ads-library','igolaizola~facebook-ad-library-scraper','jmlp~meta-ad-library-scraper','memo23~facebook-ads-library-scraper-cheerio'];
 async function runAdsActor(term,country){let lastErr;
 for(let actor of ADS_ACTORS){try{logEvent('Actor',actor);
-let d=await apify('/acts/'+actor+'/runs',{method:'POST',body:JSON.stringify({searchTerms:[term],country,maxItems:100})});
+let d=await apify('/acts/'+actor+'/runs',{method:'POST',body:JSON.stringify({startUrls:[{url:'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country='+country+'&q='+encodeURIComponent(term)+'&search_type=keyword_exact_phrase'}],searchTerms:[term],country,maxItems:100,resultsLimit:100})});
 currentRun=d.data||d;await pollRun();return actor}
 catch(e){lastErr=e;logEvent('Actor falhou',actor+': '+e.message);
 if(!/402|403|429|quota|cota|limit|credit|insufficient/i.test(e.message))throw e}}
