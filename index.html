@@ -270,7 +270,7 @@ $('scrapeAds').onclick=async()=>{let kw=$('adsKeyword').value.trim();
 if(!kw){toast('Palavra-chave vazia','Informe o termo do anúncio.');return}
 try{$('adsStatus').textContent='Raspando anúncios de "'+kw+'" na Biblioteca da Meta...';
 await runAdsActor(kw,$('adsCountry').value.trim()||'BR');
-let links=[...extractLinks(lastItems)].filter(u=>!/facebook\.com|fb\.com|instagram\.com|meta\.com/i.test(u));
+let links=[...extractLinks(lastItems)].filter(u=>!/facebook\.com|fb\.com|instagram\.com|meta\.com|fbcdn\.net|doubleclick\.net|google\.com|gstatic\.com/i.test(u));
 let domains=[...new Set(links.map(u=>{try{return new URL(u).origin}catch{return null}}).filter(Boolean))];
 $('adsStatus').textContent=lastItems.length+' anúncios raspados, '+links.length+' links de sites, '+domains.length+' domínios.';
 $('adsResults').innerHTML=links.slice(0,60).map(u=>`<div class="funnelStep"><span class="badge">${classifyLink(u)}</span><span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a> <button class="ghost" onclick="document.getElementById('viewUrl').value='${esc(u)}';embedView();window.scrollTo(0,0)">Ver embutido</button></span></div>`).join('')
