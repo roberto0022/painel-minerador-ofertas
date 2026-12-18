@@ -23,7 +23,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 .chartWrap{background:#121922;border:1px solid #223044;border-radius:6px;padding:14px;margin-bottom:14px}canvas{width:100%;height:190px}
 .tab{display:none}.tab.active{display:block}</style></head><body>
 <header><h1>Painel Minerador de Ofertas</h1><div class="sub">Validação avançada • <span id="clock"></span> • Lovable: oferta-funnel-radar.lovable.app</div>
-<div class="tabs"><button id="tabPanel" class="active">Painel</button><button id="tabConn" class="ghost">Conexões MCP</button><button id="tabFunnel" class="ghost">Mapa do Funil</button><button id="tabAI" class="ghost">IA + Open Source</button></div></header>
+<div class="tabs"><button id="tabPanel" class="active">Painel</button><button id="tabConn" class="ghost">Conexões MCP</button><button id="tabFunnel" class="ghost">Mapa do Funil</button><button id="tabAI" class="ghost">IA + Open Source</button><button id="tabVivo" class="ghost">Ao vivo</button><button id="tabApis" class="ghost">APIs</button><button id="tabMineradas" class="ghost">Mineradas ao vivo</button></div></header>
 <div class="warn">Anúncio ativo é sinal de investimento, não prova de lucro. O que não foi visto fica <b>[PROVA PENDENTE]</b>.</div>
 <main id="panel" class="grid">
 <aside class="card"><h3>Filtros avançados de validação</h3>
@@ -216,9 +216,9 @@ $('import').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text
 if(!Array.isArray(arr)||!arr.length||!arr[0].nome)throw new Error('JSON sem lista de ofertas válida.');
 offers=arr;save();render();fillOfferSelects();toast('Importado',arr.length+' ofertas importadas.',true)}
 catch(err){toast('Erro ao importar',err.message)}};
-function showTab(id){['panel','conn','funnel','ai'].forEach(x=>$(x).style.display=x==id?'grid':'none');
-[['tabPanel','panel'],['tabConn','conn'],['tabFunnel','funnel'],['tabAI','ai']].forEach(([b,x])=>$(b).className=x==id?'active':'ghost')}
-$('tabPanel').onclick=()=>showTab('panel');$('tabConn').onclick=()=>showTab('conn');$('tabFunnel').onclick=()=>showTab('funnel');$('tabAI').onclick=()=>showTab('ai');
+function showTab(id){['panel','conn','funnel','ai','tab-vivo','tab-apis','tab-mineradas'].forEach(x=>{let el=$(x);if(el)el.style.display=x==id?'grid':'none'});
+[['tabPanel','panel'],['tabConn','conn'],['tabFunnel','funnel'],['tabAI','ai'],['tabVivo','tab-vivo'],['tabApis','tab-apis'],['tabMineradas','tab-mineradas']].forEach(([b,x])=>$(b).className=x==id?'active':'ghost')}
+$('tabPanel').onclick=()=>showTab('panel');$('tabConn').onclick=()=>showTab('conn');$('tabFunnel').onclick=()=>showTab('funnel');$('tabAI').onclick=()=>showTab('ai');$('tabVivo').onclick=()=>showTab('tab-vivo');$('tabApis').onclick=()=>showTab('tab-apis');$('tabMineradas').onclick=()=>{showTab('tab-mineradas');renderMineradas()};
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiado'}catch(e){toast('Não copiou','Selecione e copie manualmente: '+b.dataset.copy)}});
 ['stApify','stClaude'].forEach(id=>{$(id).value=localStorage.getItem(id)||'Não conectado';$(id).onchange=()=>localStorage.setItem(id,$(id).value)});
 $('saveToken').onclick=()=>{if(!$('tokenApify').value.trim()){toast('Token vazio','Cole o token Apify antes de salvar.');return}localStorage.setItem('apifyTokenLocal',$('tokenApify').value.trim());$('tokenApify').value='';$('tokenMsg').textContent='Salvo só neste navegador, mascarado.'};
@@ -455,7 +455,7 @@ $('mineradasCount').textContent=m.length+' ofertas mineradas';
 $('mineradasList').innerHTML=m.length?m.map(o=>`<article><span class="badge">Nota ${o.nota}</span> <span class="badge">${seal(o)[0]}</span>
 <h3>${esc(o.nome)}</h3><p>${esc(o.nicho)} · ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios · ${o.dias_no_ar??'[PROVA PENDENTE]'} dias · ${esc(o.preco)}</p>
 <p>${esc(o.decisao||'')}</p><p>Fonte: ${esc(o.fonte||'[PROVA PENDENTE]')}</p>
-${(o.funil||[]).map(f=>{let u=(f.match(/https?:\/\/\S+/)||[])[0];return u?`<div class="funnelStep"><span>${esc(f.split(':')[0])}</span><span><a target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a> <button class="ghost" onclick="document.querySelector('[data-tab=funil]').click();document.getElementById('viewUrl').value='${esc(u)}';embedView()">Ver embutido</button></span></div>`:''}).join('')}
+${(o.funil||[]).map(f=>{let u=(f.match(/https?:\/\/\S+/)||[])[0];return u?`<div class="funnelStep"><span>${esc(f.split(':')[0])}</span><span><a target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a> <button class="ghost" onclick="showTab('funnel');document.getElementById('viewUrl').value='${esc(u)}';embedView()">Ver embutido</button></span></div>`:''}).join('')}
 <p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(o.nicho)}&search_type=keyword_exact_phrase">Ver anúncios na Biblioteca</a></p>
 <button onclick="detail('${esc(o.id)}')">Oferta completa</button></article>`).join('')
 :'<p>Nenhuma oferta minerada ainda. Clique em Minerar ofertas agora e as nota 6+ aparecem aqui ao vivo.</p>'}
