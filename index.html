@@ -121,6 +121,17 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <button class="ghost" onclick="embedStage('/obrigado')">Obrigado</button>
 <button class="ghost" id="viewExternal">Abrir fora</button>
 <iframe id="embedFrame" title="Visualizador embutido" style="width:100%;height:70vh;border:1px solid #334155;border-radius:12px;background:#fff" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" loading="lazy"></iframe>
+<h3>Mineração completa, método dos seus PDFs</h3>
+<p>Frase exata cruzando âncora de preço com gatilho do nicho, um país, só ativos. Rubrica 0 a 10: anúncios no domínio 0-3, dias no ar 0-2, outros anunciantes 0-2, preço de origem 0-2, entregável viável 0-1. Corte abaixo de 6 não entra. Tempo menor que 14 dias não modela, 60 é ouro, 90 diamante. Reposicionar 60 a 80% abaixo do preço validado. Número não visto fica [PROVA PENDENTE], anúncio ativo é investimento, não lucro.</p>
+<label>Âncora de preço</label><input id="minePrice" value="R$47">
+<label>Gatilho do nicho / dor literal</label><input id="mineNiche" placeholder="caderno de leitura">
+<label>País</label><input id="mineCountry" value="BR">
+<button class="ghost" onclick="minePreset('R$47','caderno de leitura')">Caderno R$47</button>
+<button class="ghost" onclick="minePreset('R$67','receitas sem açúcar')">Receitas R$67</button>
+<button class="ghost" onclick="minePreset('R$97','planilha')">Planilha R$97</button>
+<button class="ghost" onclick="minePreset('acesso vitalício','moldes')">Vitalício moldes</button>
+<button id="mineRun">Minerar na Biblioteca e pontuar</button>
+<p id="mineStatus"></p><div id="mineResults"></div>
 <h3>Scraper de anúncios e ofertas</h3>
 <p>Busque na Biblioteca de Anúncios da Meta pela Apify, extraia os links dos sites anunciados e mapeie o funil completo de cada domínio encontrado. Usa seu token salvo e o crédito grátis enquanto durar; Actor oficial apify~facebook-ads-scraper.</p>
 <label>Palavra-chave do anúncio</label><input id="adsKeyword" placeholder="caderno de leitura">
@@ -447,4 +458,40 @@ logEvent('Visualizador',u)}
 function embedStage(path){let u=$('viewUrl').value.trim();if(!u){toast('URL vazia','Cole primeiro a URL base.');return}
 try{let x=new URL(/^https?:\/\//i.test(u)?u:'https://'+u);x.pathname=path||'/';$('viewUrl').value=x.href;embedView()}catch(e){toast('URL inválida',e.message)}}
 $('viewExternal').onclick=()=>{let u=$('viewUrl').value.trim();if(u)window.open(u,'_blank')};
+
+function minePreset(p,n){$('minePrice').value=p;$('mineNiche').value=n}
+function scoreOffer(ads,days,others,priceNum){let a=ads>80?3:ads>30?2:ads>10?1:0;
+let d=days==null?0:days>30?2:days>=7?1:0;let o=others>=4?2:others>=2?1:0;
+let pr=priceNum==null?0:priceNum>67?2:priceNum>=37?1:0;let total=a+d+o+pr+1;
+return{total,parts:'anúncios '+a+'/3, dias '+d+'/2, anunciantes '+o+'/2, preço '+pr+'/2, entregável 1/1'}}
+$('mineRun').onclick=async()=>{let term=($('minePrice').value.trim()+' '+$('mineNiche').value.trim()).trim();
+if(!$('mineNiche').value.trim()){toast('Nicho vazio','Informe o gatilho do nicho.');return}
+try{$('mineStatus').textContent='Minerando "'+term+'" só ativos...';
+let d=await apify('/acts/apify~facebook-ads-scraper/runs',{method:'POST',body:JSON.stringify({searchTerms:[term],country:$('mineCountry').value.trim()||'BR',maxItems:100})});
+currentRun=d.data||d;await pollRun();
+let byDomain={},advertisers=new Set();
+lastItems.forEach(it=>{let links=[...extractLinks(it)].filter(u=>!/facebook\.com|instagram\.com|meta\.com/i.test(u));
+let dom=links.length?new URL(links[0]).origin:'sem domínio [PROVA PENDENTE]';
+let adv=it.pageName||it.page_name||it.advertiser||'[PROVA PENDENTE]';advertisers.add(adv);
+let start=it.startDate||it.start_date||it.ad_delivery_start_time||null;
+let days=start?Math.max(0,Math.round((Date.now()-new Date(start))/864e5)):null;
+let text=JSON.stringify(it);let pm=text.match(/R\$\s?(\d+[.,]?\d*)/);let priceNum=pm?parseFloat(pm[1].replace(',','.')):null;
+byDomain[dom]=byDomain[dom]||{dom,ads:0,days:null,adv,links:new Set(),priceNum};
+byDomain[dom].ads++;links.forEach(u=>byDomain[dom].links.add(u));
+if(days!=null)byDomain[dom].days=Math.max(byDomain[dom].days||0,days);
+if(priceNum&&!byDomain[dom].priceNum)byDomain[dom].priceNum=priceNum});
+let rows=Object.values(byDomain).map(g=>{let sc=scoreOffer(g.ads,g.days,advertisers.size,g.priceNum);return{...g,score:sc}})
+.sort((a,b)=>b.score.total-a.score.total);
+let added=0;rows.forEach(g=>{if(g.score.total<6||g.dom.startsWith('sem'))return;
+if(offers.some(o=>o.nome.includes(g.dom)))return;
+offers.unshift({id:'minerada-'+Date.now()+'-'+added,nome:'Minerada: '+g.dom,nicho:$('mineNiche').value.trim(),
+nota:g.score.total,anuncios_ativos:g.ads,dias_no_ar:g.days,preco:g.priceNum?('R$'+g.priceNum):'[PROVA PENDENTE]',
+verdicto:'revisar prova',fonte:'Biblioteca de Anúncios via Apify '+new Date().toISOString().slice(0,10)+' termo "'+term+'"',
+decisao:'Rubrica: '+g.score.parts+'. Reposicionar 60-80% abaixo se validar. Evidência pendente.',
+funil:[...g.links].slice(0,10).map(u=>classifyLink(u)+': '+u),criativo:{},mapa:[],evidencia:{anunciante:g.adv}});added++});
+save();render();fillOfferSelects();
+$('mineStatus').textContent=lastItems.length+' anúncios, '+rows.length+' domínios, '+advertisers.size+' anunciantes, '+added+' ofertas novas nota 6+ entraram como Revisar prova.';
+$('mineResults').innerHTML=rows.map(g=>`<div class="funnelStep"><span class="badge">Nota ${g.score.total}</span><span>${esc(g.dom)} · ${g.ads} anúncios · ${g.days??'[PROVA PENDENTE]'} dias · ${esc(g.adv)}<br>${esc(g.score.parts)}<br><button class="ghost" onclick="document.getElementById('viewUrl').value='${esc(g.dom)}';embedView();window.scrollTo(0,0)">Ver embutido</button> <button class="ghost" onclick="document.getElementById('funnelUrl').value='${esc(g.dom)}';document.getElementById('mapFunnel').click()">Mapear funil</button></span></div>`).join('');
+logEvent('Mineração',term+': '+added+' novas')}
+catch(e){$('mineStatus').textContent='Erro: '+e.message;toast('Erro na mineração',e.message)}};
 </script></body></html>
