@@ -21,7 +21,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 .toast{background:#1c1111;border:1px solid #b33;border-left:6px solid #e5484d;color:#fff;padding:12px 14px;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .toast.ok{background:#0f2117;border-color:#2f7d4f;border-left-color:#46a758}.toast b{display:block;margin-bottom:2px}
 .chartWrap{background:#121922;border:1px solid #223044;border-radius:6px;padding:14px;margin-bottom:14px}canvas{width:100%;height:190px}
-</style></head><body>
+.tab{display:none}.tab.active{display:block}</style></head><body>
 <header><h1>Painel Minerador de Ofertas</h1><div class="sub">Validação avançada • <span id="clock"></span> • Lovable: oferta-funnel-radar.lovable.app</div>
 <div class="tabs"><button id="tabPanel" class="active">Painel</button><button id="tabConn" class="ghost">Conexões MCP</button><button id="tabFunnel" class="ghost">Mapa do Funil</button><button id="tabAI" class="ghost">IA + Open Source</button></div></header>
 <div class="warn">Anúncio ativo é sinal de investimento, não prova de lucro. O que não foi visto fica <b>[PROVA PENDENTE]</b>.</div>
@@ -405,7 +405,7 @@ f.prepend(d);while(f.children.length>80)f.lastChild.remove();
 $('liveEvents').textContent=liveCount;refreshLive()}
 function refreshLive(){$('liveOffers').textContent=offers.length;
 $('liveVisible').textContent=(window._visibleCount??offers.length);
-$('liveApify').textContent=$('apifyStatus').textContent.includes('Conectado')?'Conectado':'Não conectado';
+$('liveApify').textContent=(localStorage.getItem('apifyToken')||$('apifyStatus').textContent.includes('Conectado'))?'Conectado':'Não conectado';
 $('liveRun').textContent=$('runStatus').textContent.slice(0,60)||'-'}
 setInterval(()=>{$('liveClock').textContent=new Date().toLocaleTimeString('pt-BR');refreshLive()},1000);
 $('clearFeed').onclick=()=>{$('liveFeed').innerHTML='';liveCount=0;$('liveEvents').textContent=0};
@@ -416,30 +416,30 @@ logEvent('Painel','carregado com '+offers.length+' ofertas');
 function apiDom(){let v=$('apiDomain').value.trim().replace(/^https?:\/\//,'').split('/')[0];
 if(!v)toast('Domínio vazio','Informe o domínio.');return v}
 function apiShow(html){$('apiResults').innerHTML=html}
-$('apiWayback').onclick=async()=>{let d=apiDom();if(!d)return;$('apiStatus').textContent='Consultando Wayback...';
+$('apiWayback').onclick=async()=>{$('apiStatus').textContent='Consultando, aguarde...';apiShow('<p>Consultando...</p>');let d=apiDom();if(!d)return;$('apiStatus').textContent='Consultando Wayback...';
 try{let r=await fetch('https://web.archive.org/cdx/search/cdx?url='+encodeURIComponent(d+'/*')+'&output=json&limit=30&collapse=urlkey');
 let rows=await r.json();let urls=rows.slice(1).map(x=>x[2]);
 $('apiStatus').textContent=urls.length+' URLs arquivadas de '+d;
 apiShow(urls.map(u=>`<div class="funnelStep"><span class="badge">${classifyLink(u)}</span><span><a target="_blank" rel="noopener" href="https://web.archive.org/web/${esc(u)}">${esc(u)}</a></span></div>`).join('')||'Sem arquivo [PROVA PENDENTE]')}
 catch(e){$('apiStatus').textContent='Erro: '+e.message;toast('Wayback falhou',e.message)}};
-$('apiUrlscan').onclick=async()=>{let d=apiDom();if(!d)return;$('apiStatus').textContent='Consultando urlscan...';
+$('apiUrlscan').onclick=async()=>{$('apiStatus').textContent='Consultando, aguarde...';apiShow('<p>Consultando...</p>');let d=apiDom();if(!d)return;$('apiStatus').textContent='Consultando urlscan...';
 try{let r=await fetch('https://urlscan.io/api/v1/search/?q=domain:'+encodeURIComponent(d)+'&size=30');
 let j=await r.json();let res=j.results||[];
 $('apiStatus').textContent=res.length+' páginas públicas de '+d;
 apiShow(res.map(x=>`<div class="funnelStep"><span class="badge">${classifyLink(x.page.url)}</span><span><a target="_blank" rel="noopener" href="${esc(x.page.url)}">${esc(x.page.url)}</a></span></div>`).join('')||'Nada público [PROVA PENDENTE]')}
 catch(e){$('apiStatus').textContent='Erro: '+e.message;toast('urlscan falhou',e.message)}};
-$('apiDns').onclick=async()=>{let d=apiDom();if(!d)return;
+$('apiDns').onclick=async()=>{$('apiStatus').textContent='Consultando, aguarde...';apiShow('<p>Consultando...</p>');let d=apiDom();if(!d)return;
 try{let out=[];for(let t of['A','MX','TXT','NS']){let r=await fetch('https://cloudflare-dns.com/dns-query?name='+d+'&type='+t,{headers:{accept:'application/dns-json'}});
 let j=await r.json();(j.Answer||[]).forEach(a=>out.push(t+': '+a.data))}
 $('apiStatus').textContent=out.length+' registros DNS';apiShow(out.map(x=>`<div class="funnelStep"><span>${esc(x)}</span></div>`).join(''))}
 catch(e){toast('DNS falhou',e.message)}};
-$('apiSpeed').onclick=async()=>{let d=apiDom();if(!d)return;$('apiStatus').textContent='Medindo PageSpeed...';
+$('apiSpeed').onclick=async()=>{$('apiStatus').textContent='Consultando, aguarde...';apiShow('<p>Consultando...</p>');let d=apiDom();if(!d)return;$('apiStatus').textContent='Medindo PageSpeed...';
 try{let r=await fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url='+encodeURIComponent('https://'+d)+'&strategy=mobile');
 let j=await r.json();let score=Math.round((j.lighthouseResult.categories.performance.score||0)*100);
 $('apiStatus').textContent='PageSpeed mobile de '+d+': '+score+'/100';apiShow('<p>Nota de desempenho mobile: <b>'+score+'/100</b></p>')}
 catch(e){$('apiStatus').textContent='Erro: '+e.message;toast('PageSpeed falhou',e.message)}};
 $('apiAdlib').onclick=()=>{let d=apiDom();if(d)window.open('https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q='+encodeURIComponent(d)+'&search_type=keyword_exact_phrase','_blank')};
-$('apiCheck').onclick=async()=>{let checks=[
+$('apiCheck').onclick=async()=>{$('apiStatus').textContent='Consultando, aguarde...';apiShow('<p>Consultando...</p>');let checks=[
 ['Apify',async()=>{let r=await fetch('https://api.apify.com/v2/store?limit=1');return r.ok}],
 ['GitHub',async()=>{let r=await fetch('https://api.github.com/rate_limit');return r.ok}],
 ['Wayback',async()=>{let r=await fetch('https://archive.org/wayback/available?url=example.com');return r.ok}],
