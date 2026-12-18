@@ -67,6 +67,16 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <h3>Estado das conexões</h3><div id="apiHealth"></div>
 <button id="apiCheck">Testar todas as APIs</button></section><section id="tab-mineradas" class="tab"><h2>Ofertas mineradas ao vivo</h2>
 <p>Só ofertas vindas da mineração, separadas da base original, com nota da rubrica, links da página e do anúncio e a oferta completa. Atualiza sozinha quando uma mineração termina.</p>
+<label>Selecione o nicho</label><select id="nicheSelect">
+<option value="R$47|caderno de leitura">Caderno de leitura, R$47</option>
+<option value="R$67|receitas sem açúcar">Receitas sem açúcar, R$67</option>
+<option value="R$97|planilha">Planilhas, R$97</option>
+<option value="acesso vitalício|moldes">Moldes, acesso vitalício</option>
+<option value="R$47|devocional católico">Devocional católico, R$47</option>
+<option value="R$67|horta em casa">Horta em casa, R$67</option>
+<option value="R$47|flipbook para colorir">Flipbook para colorir, R$47</option>
+<option value="R$97|concurso público">Concurso público, R$97</option>
+<option value="custom">Outro nicho, digitar abaixo</option></select>
 <label>Âncora de preço</label><input id="minePrice2" value="R$47">
 <label>Gatilho do nicho</label><input id="mineNiche2" value="caderno de leitura">
 <button id="mineNow">Minerar ofertas agora</button>
@@ -466,4 +476,8 @@ $('mineNow').disabled=true;$('mineradasStatus').textContent='Minerando na Biblio
 logEvent('Mineração','botão Mineradas acionado');
 try{await $('mineRun').onclick()}finally{$('mineNow').disabled=false;
 $('mineradasStatus').textContent=$('mineStatus').textContent;renderMineradas()}};
+
+$('nicheSelect').onchange=()=>{let v=$('nicheSelect').value;if(v=='custom')return;
+let[pr,ni]=v.split('|');$('minePrice2').value=pr;$('mineNiche2').value=ni;
+logEvent('Nicho selecionado',ni+' '+pr)};
 </script></body></html>
