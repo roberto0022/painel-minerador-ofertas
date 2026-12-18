@@ -65,7 +65,9 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <button class="ghost" id="apiAdlib">Abrir na Biblioteca de Anúncios</button>
 <p id="apiStatus"></p><div id="apiResults"></div>
 <h3>Estado das conexões</h3><div id="apiHealth"></div>
-<button id="apiCheck">Testar todas as APIs</button></section></main>
+<button id="apiCheck">Testar todas as APIs</button></section><section id="tab-mineradas" class="tab"><h2>Ofertas mineradas ao vivo</h2>
+<p>Só ofertas vindas da mineração, separadas da base original, com nota da rubrica, links da página e do anúncio e a oferta completa. Atualiza sozinha quando uma mineração termina.</p>
+<p id="mineradasCount"></p><div id="mineradasList"></div></section></main>
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
 <section class="card"><h3>Apify via MCP</h3><p>Conector no Lovable: Connectors → Add custom → MCP server → OAuth.</p><code>https://mcp.apify.com</code><button data-copy="https://mcp.apify.com">Copiar URL</button>
 <button id="testApify">Testar conexão Apify</button><p id="apifyStatus">Token necessário: Apify Console → Settings → API & Integrations.</p>
@@ -444,4 +446,15 @@ $('mineStatus').textContent=lastItems.length+' anúncios, '+rows.length+' domín
 $('mineResults').innerHTML=rows.map(g=>`<div class="funnelStep"><span class="badge">Nota ${g.score.total}</span><span>${esc(g.dom)} · ${g.ads} anúncios · ${g.days??'[PROVA PENDENTE]'} dias · ${esc(g.adv)}<br>${esc(g.score.parts)}<br><button class="ghost" onclick="document.getElementById('viewUrl').value='${esc(g.dom)}';embedView();window.scrollTo(0,0)">Ver embutido</button> <button class="ghost" onclick="document.getElementById('funnelUrl').value='${esc(g.dom)}';document.getElementById('mapFunnel').click()">Mapear funil</button></span></div>`).join('');
 logEvent('Mineração',term+': '+added+' novas')}
 catch(e){$('mineStatus').textContent='Erro: '+e.message;toast('Erro na mineração',e.message)}};
+
+function renderMineradas(){let m=offers.filter(o=>String(o.id).startsWith('minerada-')||o.fonte&&o.fonte.includes('Biblioteca de Anúncios via Apify'));
+$('mineradasCount').textContent=m.length+' ofertas mineradas';
+$('mineradasList').innerHTML=m.length?m.map(o=>`<article><span class="badge">Nota ${o.nota}</span> <span class="badge">${seal(o)[0]}</span>
+<h3>${esc(o.nome)}</h3><p>${esc(o.nicho)} · ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios · ${o.dias_no_ar??'[PROVA PENDENTE]'} dias · ${esc(o.preco)}</p>
+<p>${esc(o.decisao||'')}</p><p>Fonte: ${esc(o.fonte||'[PROVA PENDENTE]')}</p>
+${(o.funil||[]).map(f=>{let u=(f.match(/https?:\/\/\S+/)||[])[0];return u?`<div class="funnelStep"><span>${esc(f.split(':')[0])}</span><span><a target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a> <button class="ghost" onclick="document.querySelector('[data-tab=funil]').click();document.getElementById('viewUrl').value='${esc(u)}';embedView()">Ver embutido</button></span></div>`:''}).join('')}
+<p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(o.nicho)}&search_type=keyword_exact_phrase">Ver anúncios na Biblioteca</a></p>
+<button onclick="detail('${esc(o.id)}')">Oferta completa</button></article>`).join('')
+:'<p>Nenhuma oferta minerada ainda. Rode a Mineração completa na aba Mapa do Funil e ela aparece aqui ao vivo.</p>'}
+setInterval(renderMineradas,3000);renderMineradas();
 </script></body></html>
