@@ -5,7 +5,7 @@
 .card{background:#121922;border:1px solid #223044;border-radius:14px;padding:16px}label{display:block;font-size:12px;color:#9fb0c3;margin:12px 0 4px}input,select,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid #334;background:#0d141d;color:#fff}button{background:#f5b301;border:0;padding:9px 13px;border-radius:9px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0}button.ghost{background:#1c2836;color:#e8eef5;border:1px solid #334}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}.metric b{font-size:26px;display:block}
 .offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.offer{cursor:pointer}.offer:hover{border-color:#f5b301}.badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#233044;font-size:12px;margin:2px}.ok{background:#123d24}.mid{background:#3d3412}.bad{background:#4a1717}.bar{height:8px;background:#223;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#f5b301}
-dialog{width:min(760px,94vw);background:#121922;color:#fff;border:1px solid #334;border-radius:16px}code{background:#0d141d;padding:8px;display:block;border-radius:8px;overflow:auto;margin:8px 0}.tabs button.active{background:#fff}
+dialog{width:min(760px,94vw);overflow-wrap:anywhere;background:#121922;color:#fff;border:1px solid #334;border-radius:16px}code{background:#0d141d;padding:8px;display:block;border-radius:8px;overflow:auto;margin:8px 0}.tabs button.active{background:#fff}
 
 body{background:#0a0c0a;background-image:radial-gradient(circle at 85% -10%,#2a2110 0,transparent 42%)}
 header{border-bottom:2px solid #f5b301}h1{letter-spacing:-.5px}h1::before{content:'◉ ';color:#f5b301}
@@ -79,7 +79,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <main id="ai" class="grid" style="display:none;grid-template-columns:1fr">
 <section class="card"><h2>IA integrada via MCP + ferramentas open source</h2>
 <p>Busque repositórios de IA e MCP no GitHub em tempo real, veja licença e estrelas, monte sua configuração MCP e copie os comandos do Claude Code. Ferramentas open source completas entram no painel sem custo de licença — confira sempre a licença de cada repo antes de usar comercialmente.</p>
-<label>Buscar no GitHub</label><input id="ghQuery" value="mcp server ai" placeholder="mcp, agente ia, web scraping, ad library">
+<label>Buscar no GitHub</label><input id="ghQuery" value="topic:mcp-server" placeholder="mcp, agente ia, web scraping, ad library">
 <button id="ghSearch">Buscar repositórios</button>
 <div id="ghPresets"></div><p id="ghStatus"></p><div id="ghResults"></div>
 <h3>Sua configuração MCP montada</h3><code id="mcpConfig">{"mcpServers":{"apify":{"type":"http","url":"https://mcp.apify.com"},"lovable":{"type":"http","url":"https://mcp.lovable.dev"}}}</code>
@@ -88,6 +88,11 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <label>Oferta</label><select id="aiOffer"></select>
 <button id="aiPromptBtn">Gerar prompt de análise</button><code id="aiPrompt"></code><button class="ghost" id="copyPrompt">Copiar prompt</button>
 </section></main>
+<dialog id="offerForm"><h2 id="ofTitle">Oferta</h2>
+<label>Nome</label><input id="ofNome"><label>Nicho</label><input id="ofNicho">
+<label>Nota 0-10</label><input id="ofNota" type="number" min="0" max="10">
+<label>Preço</label><input id="ofPreco"><label>Decisão</label><textarea id="ofDecisao"></textarea>
+<button id="ofSave">Salvar oferta</button><button class="ghost" onclick="document.getElementById('offerForm').close()">Cancelar</button></dialog>
 <div id="toasts" aria-live="assertive"></div><dialog id="detail"></dialog>
 <script>
 let base=[],offers=null;try{offers=JSON.parse(localStorage.getItem('mineradorOffers')||'null')}catch(e){localStorage.removeItem('mineradorOffers')}
@@ -113,26 +118,33 @@ function filtered(){let q=$('q').value.toLowerCase();return offers.filter(o=>
 ).sort((a,b)=>({oportunidade:opp(b)-opp(a),nota:b.nota-a.nota,ads:(b.anuncios_ativos||0)-(a.anuncios_ativos||0),dias:(b.dias_no_ar||0)-(a.dias_no_ar||0),preco:(price(a)??9999)-(price(b)??9999)}[$('ordem').value]))}
 function render(){let f=filtered();$('notaVal').textContent=$('nota').value;
 $('metrics').innerHTML=[['Visíveis',f.length+'/'+offers.length],['Nota média',f.length?(f.reduce((s,o)=>s+o.nota,0)/f.length).toFixed(1):0],['Anúncios somados',f.reduce((s,o)=>s+(o.anuncios_ativos||0),0)],['Maior tempo',Math.max(0,...f.map(o=>o.dias_no_ar||0))+'d']].map(x=>`<div class="card metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
-$('offers').innerHTML=f.map(o=>{let s=seal(o);return `<article class="card offer" onclick="detail('${esc(o.id)}')"><span class="badge ${s[1]}">${s[0]}</span><span class="badge">Nota ${o.nota}</span><span class="badge">Oportunidade ${opp(o)}</span><h3>${esc(o.nome)}</h3><p>${esc(o.nicho)} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${esc(o.preco)} • ${esc(o.verdicto)}</p><p>${esc(o.decisao)}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare('${esc(o.id)}',this.checked)"> comparar</label></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>';drawChart(f)}
+$('offers').innerHTML=f.map(o=>{let s=seal(o);return `<article class="card offer" onclick="detail('${esc(o.id)}')"><span class="badge ${s[1]}">${s[0]}</span><span class="badge">Nota ${o.nota}</span><span class="badge">Oportunidade ${opp(o)}</span><h3>${esc(o.nome)}</h3><p>${esc(o.nicho)} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${esc(o.preco)} • ${esc(o.verdicto)}</p><p>${esc(o.decisao)}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare('${esc(o.id)}',this.checked)"> comparar</label> <button class="ghost" onclick="event.stopPropagation();delOffer('${esc(o.id)}')">Excluir</button></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>';drawChart(f)}
 function drawChart(f){let c=$('chart');if(!c)return;let x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
 if(!f.length){x.fillStyle='#9fb0c3';x.font='16px system-ui';x.fillText('Sem dados nos filtros atuais.',18,40);$('chartLegend').textContent='';return}
-let top=[...f].sort((a,b)=>opp(b)-opp(a)).slice(0,10),max=Math.max(...top.map(opp),1),bw=c.width/top.length;
+let top=[...f].sort((a,b)=>opp(b)-opp(a)).slice(0,10),max=Math.max(...top.map(opp),1),bw=Math.min(90,c.width/Math.max(top.length,1));
 top.forEach((o,i)=>{let h=(opp(o)/max)*140;x.fillStyle=o.nota>=8?'#46a758':o.nota>=6?'#f5b301':'#e5484d';
 x.fillRect(i*bw+12,170-h,bw-24,h);x.fillStyle='#e8eef5';x.font='13px system-ui';x.fillText(opp(o),i*bw+14,162-h);
-x.fillStyle='#9fb0c3';x.fillText(String(o.nome).slice(0,14),i*bw+12,192)});
+x.fillStyle='#9fb0c3';x.fillText(String(o.nome).slice(0,10),i*bw+12,192)});
 $('chartLegend').textContent='Top 10 por oportunidade nos filtros atuais. Verde nota 8+, âmbar 6-7, vermelho abaixo de 6.'}
 let cmp=[];function compare(id,on){cmp=on?[...cmp,id].slice(-2):cmp.filter(x=>x!=id);if(cmp.length==2){let a=offers.find(o=>o.id==cmp[0]),b=offers.find(o=>o.id==cmp[1]);show(`<h2>Comparar</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[a,b].map(o=>`<div><h3>${o.nome}</h3><p>Nota ${o.nota} • Oportunidade ${opp(o)}<br>${o.anuncios_ativos??'?'} anúncios • ${o.dias_no_ar??'?'} dias<br>${o.preco}<br>${esc(o.decisao)}</p></div>`).join('')}</div>`)}}
 function show(h){$('detail').innerHTML=h+'<button onclick="detailEl.close()">Fechar</button>';detailEl.showModal()}const detailEl=$('detail');
 function detail(id){let o=offers.find(x=>x.id==id),s=seal(o);show(`<h2>${esc(o.nome)}</h2><span class="badge ${s[1]}">${s[0]}</span><p><b>Fonte:</b> ${esc(o.fonte)}</p><p><b>Decisão:</b> ${esc(o.decisao)}</p><p><b>Próximo teste:</b> ${esc(o.proximo_teste||'[PROVA PENDENTE]')}</p><h3>Funil</h3>${(o.funil||[]).map(x=>`<p><b>${esc(x[0])}:</b> ${esc(x[1])}</p>`).join('')}<h3>Criativo campeão 0–5</h3>${Object.entries(o.criativo||{}).map(([k,v])=>`<p>${esc(k)}: ${esc(v)}<span class="bar"><i style="width:${v*20}%"></i></span></p>`).join('')}<h3>Mapa de atenção — inferência, não heatmap real</h3>${(o.mapa||[]).map(x=>`<p>${esc(x[0])} ${esc(x[1])}%<span class="bar"><i style="width:${x[1]}%"></i></span></p>`).join('')}<p>Última leitura: ${esc(o.leitura||'')}</p><button onclick="recheck('${o.id}')">Marcar reconferida hoje</button><button class="ghost" onclick="editOffer('${o.id}')">Editar</button><button class="ghost" onclick="delOffer('${o.id}')">Excluir</button>`)}
 function recheck(id){let o=offers.find(x=>x.id==id);o.leitura=new Date().toISOString().slice(0,10);save();detail(id);render()}
-function editOffer(id){let o=id?offers.find(x=>x.id==id):{id:'oferta-'+Date.now(),nome:'',nicho:'',anuncios_ativos:0,dias_no_ar:0,preco:'',nota:6,verdicto:'',decisao:'',fonte:'',funil:[],criativo:{},mapa:[]};
-let nome=prompt('Nome da oferta',o.nome);if(!nome)return;o.nome=nome;o.nicho=prompt('Nicho',o.nicho)||o.nicho;o.nota=+prompt('Nota 0-10',o.nota)||o.nota;o.preco=prompt('Preço',o.preco)||o.preco;o.decisao=prompt('Decisão',o.decisao)||o.decisao;
-if(!id)offers.unshift(o);save();detailEl.close();render()}
+let editingId=null;
+function editOffer(id){editingId=id;let o=id?offers.find(x=>x.id==id):null;
+$('ofTitle').textContent=o?'Editar oferta':'Adicionar oferta';$('ofNome').value=o?o.nome:'';
+$('ofNicho').value=o?o.nicho:'';$('ofNota').value=o?o.nota:6;$('ofPreco').value=o?o.preco:'';
+$('ofDecisao').value=o?o.decisao:'';$('offerForm').showModal()}
+document.addEventListener('click',e=>{if(e.target.id!='ofSave')return;let nome=$('ofNome').value.trim();
+if(!nome){toast('Nome obrigatório','Informe o nome da oferta.');return}
+let o=editingId?offers.find(x=>x.id==editingId):{id:'oferta-'+Date.now(),anuncios_ativos:null,dias_no_ar:null,verdicto:'revisar prova',fonte:'Cadastro manual '+new Date().toISOString().slice(0,10),funil:[],criativo:{},mapa:[]};
+Object.assign(o,{nome,nicho:$('ofNicho').value||'Sem nicho',nota:Math.max(0,Math.min(10,+$('ofNota').value||0)),preco:$('ofPreco').value||'[PROVA PENDENTE]',decisao:$('ofDecisao').value});
+if(!editingId)offers.unshift(o);save();render();fillOfferSelects();$('offerForm').close();toast('Oferta salva',nome,true)});
 function delOffer(id){if(confirm('Excluir esta oferta?')){offers=offers.filter(o=>o.id!=id);save();detailEl.close();render()}}
 const presets={'Ouro validado':()=>{$('nota').value=8;$('diasMin').value=60},'Diamante 180+':()=>$('diamante').checked=true,'Volume 200+':()=>$('ads').value=200,'Até R$20':()=>$('precoMax').value=20,'Revisar prova':()=>$('semPreco').checked=true};
 $('presets').innerHTML=Object.keys(presets).map(p=>`<button class="ghost" onclick="preset('${p}')">${p}</button>`).join('');
 function preset(p){clearFilters(false);presets[p]();render()}
-function clearFilters(r=true){['q','veredito','diasMax','precoMax'].forEach(i=>$(i).value='');['nicho','fonte'].forEach(i=>$(i).value='');$('nota').value=0;$('ads').value=0;$('diasMin').value=0;['soPreco','semPreco','diamante','excluirDesc'].forEach(i=>$(i).checked=false);if(r)render()}
+function clearFilters(r=true){$('ordem').value='oportunidade';['q','veredito','diasMax','precoMax'].forEach(i=>$(i).value='');['nicho','fonte'].forEach(i=>$(i).value='');$('nota').value=0;$('ads').value=0;$('diasMin').value=0;['soPreco','semPreco','diamante','excluirDesc'].forEach(i=>$(i).checked=false);if(r)render()}
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',render));
 $('clear').onclick=()=>clearFilters();$('add').onclick=()=>editOffer(null);
 $('restore').onclick=()=>{offers=structuredClone(base);save();render()};
@@ -153,7 +165,7 @@ const FUNNEL_PATHS=[['Página de vendas',''],['Página de vendas','/pagina'],['V
 function funnelBase(v){v=v.trim();if(!v)return null;if(!/^https?:\/\//i.test(v))v='https://'+v;
 try{let u=new URL(v);return u.origin}catch{return null}}
 async function probe(url){try{let c=new AbortController();setTimeout(()=>c.abort(),6000);
-await fetch(url,{mode:'no-cors',signal:c.signal});return 'responde (status não legível no navegador)'}
+await fetch(url,{mode:'no-cors',signal:c.signal});return 'não confirmado daqui — abra o link para conferir [PROVA PENDENTE]'}
 catch{return '[PROVA PENDENTE] não respondeu daqui'}}
 $('mapFunnel').onclick=async()=>{let base=funnelBase($('funnelUrl').value);
 if(!base){$('funnelStatus').textContent='Informe um domínio válido.';return}
@@ -188,10 +200,10 @@ $('ghResults').innerHTML=d.items.map(repo=>`<div class="repo"><a href="${repo.ht
 catch(e){$('ghStatus').textContent='Erro GitHub: '+e.message}};
 function addMcp(name,url){mcpServers[name]={type:'http',url:'https://mcp.apify.com',repo:url};renderMcp();
 $('ghStatus').textContent=name+' adicionado à configuração. Ajuste a URL do servidor MCP conforme o README do repo antes de usar.'}
-$('copyMcp').onclick=()=>navigator.clipboard.writeText($('mcpConfig').textContent);
+$('copyMcp').onclick=async e=>{try{await navigator.clipboard.writeText($('mcpConfig').textContent);e.target.textContent='Copiado';toast('Copiado','.mcp.json copiado.',true)}catch(err){toast('Não copiou',err.message)}};
 $('aiPromptBtn').onclick=()=>{let o=offers.find(x=>x.id==$('aiOffer').value);if(!o)return;
 $('aiPrompt').textContent='Use os MCPs Apify e Lovable configurados neste projeto. Analise a oferta "'+o.nome+'" ('+o.nicho+', nota '+o.nota+', '+(o.anuncios_ativos??'[PROVA PENDENTE]')+' anúncios, '+(o.dias_no_ar??'[PROVA PENDENTE]')+' dias, '+o.preco+'). Fonte: '+o.fonte+'. Decisão atual: '+o.decisao+' Mapeie as páginas de destino do lead (página, VSL, checkout, bump, upsell, downsell), sem comprar e sem copiar material de terceiros. O que não for visto fica [PROVA PENDENTE]. Termine com o próximo teste mais barato.'};
-$('copyPrompt').onclick=()=>navigator.clipboard.writeText($('aiPrompt').textContent);
+$('copyPrompt').onclick=async e=>{try{await navigator.clipboard.writeText($('aiPrompt').textContent);e.target.textContent='Copiado'}catch(err){toast('Não copiou',err.message)}};
 function fillOfferSelects(){let opts=offers.map(o=>`<option value="${o.id}">${o.nome}</option>`).join('');
 $('aiOffer').innerHTML=opts;$('funnelOffer').innerHTML='<option value="">Não salvar</option>'+opts}
 
@@ -215,7 +227,7 @@ $('testApify').onclick=async()=>{try{let d=await apify('/users/me');let u=d.data
 apifyMsg('apifyStatus','Conectado: '+(u.username||u.email||u.id||'conta Apify'),true)}catch(e){apifyMsg('apifyStatus',e.message,false)}};
 $('searchActors').onclick=async()=>{try{let q=encodeURIComponent($('actorSearch').value);let d=await apify('/store?search='+q+'&limit=10');
 let items=(d.data&&d.data.items)||d.items||[];$('actorResults').innerHTML=items.map(a=>{let id=(a.username||'')+'~'+(a.name||'');
-return `<p><button class="ghost" onclick="document.getElementById('actorId').value='${esc(id)}'">${esc(id)}</button> ${esc(a.title||'')}</p>`}).join('')||'<p>Nenhum Actor encontrado.</p>'}
+return `<p><button class="ghost" onclick="presetActor('${esc(id)}')">${esc(id)}</button> ${esc(a.title||'')}</p>`}).join('')||'<p>Nenhum Actor encontrado.</p>'}
 catch(e){apifyMsg('apifyStatus',e.message,false)}};
 $('runActor').onclick=async()=>{try{let id=$('actorId').value.trim().replace('/','~');if(!id)throw new Error('Informe o Actor ID.');
 let input;try{input=JSON.parse($('actorInput').value||'{}')}catch{throw new Error('Input JSON inválido.')}
