@@ -189,7 +189,8 @@ const $=id=>document.getElementById(id);
 setInterval(()=>$('clock').textContent=new Date().toLocaleString('pt-BR'),1000);
 function price(o){let m=String(o.preco||'').replace('.','').match(/R\$\s?([\d,]+)/);return m?parseFloat(m[1].replace(',','.')):null}
 function opp(o){return Math.round((o.nota*6)+Math.min(25,(o.dias_no_ar||0)/12)+Math.min(15,(o.anuncios_ativos||0)/30))}
-function seal(o){if(o.nota<6)return['Descartar','bad'];if(o.nota>=8&&(o.dias_no_ar||0)>=60)return['Validada','ok'];if(!price(o))return['Revisar prova','mid'];return['Promissora','mid']}
+function evidence(o){let e=o.evidencia||{};let items=[['Anúncios conferidos na Biblioteca',!!e.anuncios_em],['Anunciante identificado',!!e.anunciante],['Preço visto na página',!!e.preco_visto],['Funil aberto e visto',!!e.funil_visto],['Fonte registrada',!!(e.fonte_url||o.fonte)]];return{items,ok:items.filter(i=>i[1]).length,total:items.length}}
+function seal(o){if(o.nota<6)return['Descartar','bad'];let ev=evidence(o);if(ev.ok<ev.total)return['Revisar prova','mid'];if(o.nota>=8&&(o.dias_no_ar||0)>=60)return['Validada','ok'];return['Promissora','mid']}
 function save(){localStorage.setItem('mineradorOffers',JSON.stringify(offers))}
 function filtered(){let q=$('q').value.toLowerCase();return offers.filter(o=>
 (!q||JSON.stringify(o).toLowerCase().includes(q))&&(!$('nicho').value||o.nicho==$('nicho').value)&&
