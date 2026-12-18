@@ -1,0 +1,1307 @@
+{
+  "gerado": "2026-12-18",
+  "regra": "nota 0-10 rubrica do material; anúncio ativo é sinal de investimento, não prova de lucro; mapa de atenção é inferência",
+  "ofertas": [
+    {
+      "id": "luana-leitura",
+      "nome": "Prof. Luana Rodrigues — leitura infantil",
+      "nicho": "Leitura infantil",
+      "anunciante": "Prof. Luana Rodrigues",
+      "dominio": "não visível no card",
+      "anuncios_ativos": 33,
+      "dias_no_ar": 75,
+      "desde": "2026-10-01",
+      "preco": "R$47 / jornada R$57",
+      "destino": "landing page",
+      "nota": 8,
+      "quebra": "2+2+2+1+1=8",
+      "verdicto": "ouro",
+      "decisao": "modelar estrutura no Caderno, mecanismo e prova próprios",
+      "fonte": "Biblioteca de Anúncios Meta BR, frase exata 'caderno de leitura' (~51 resultados), 2026-12-15",
+      "angulo": "leitura infantil com jornada guiada",
+      "funil": [
+        [
+          "Anúncio",
+          "~33 ativos, landing"
+        ],
+        [
+          "Página",
+          "preço visível no card; estrutura interna [PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 3,
+        "alinhamento": 4,
+        "escala_variacao": 4
+      },
+      "mapa": [
+        [
+          "Hero + promessa",
+          92
+        ],
+        [
+          "Preço/CTA repetido",
+          84
+        ],
+        [
+          "Prova/demonstração",
+          68
+        ],
+        [
+          "Detalhe do material",
+          45
+        ]
+      ],
+      "proximo_teste": "Rodar campeão H-variantes do Caderno contra ângulo jornada, 4 braços, leitura em ~4.000 impressões.",
+      "leitura": "2026-12-15/17 (mantida, não reconferida hoje)"
+    },
+    {
+      "id": "receitas-sem-acucar-365",
+      "nome": "365 receitas sem açúcar, glúten e lactose",
+      "nicho": "Receitas restrição alimentar",
+      "anunciante": "operador não nomeado na base pública",
+      "dominio": "não visível",
+      "anuncios_ativos": 206,
+      "dias_no_ar": 124,
+      "desde": "2026-08 (124 dias na revisão de dez/2026)",
+      "preco": "R$10",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8",
+      "verdicto": "ouro com alerta de preço",
+      "decisao": "modelar só com mecanismo diferente (tabela de trocas) e funil; R$10 contra R$10 não cria vantagem",
+      "fonte": "Base pública de infoprodutos revisada dez/2026, pesquisa de demanda 2026-12-14",
+      "angulo": "365 receitas para restrição sem perder pão, bolo e sobremesa",
+      "funil": [
+        [
+          "Anúncio",
+          "206 ativos"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "esperado pelo ticket, não confirmado"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 5,
+        "dor": 5,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Dor da restrição",
+          95
+        ],
+        [
+          "Quantidade 365",
+          88
+        ],
+        [
+          "Preço R$10",
+          86
+        ],
+        [
+          "Categorias de receita",
+          60
+        ]
+      ],
+      "proximo_teste": "Validar página modelo de Receitas com 10 pessoas do perfil antes de produzir as 365; medir disposição a R$19,90.",
+      "leitura": "2026-12-15/17 (mantida, não reconferida hoje)"
+    },
+    {
+      "id": "luana-oliveira-receitas",
+      "nome": "Luana Oliveira — receitas airfryer/sem açúcar",
+      "nicho": "Receitas",
+      "anunciante": "Luana Oliveira",
+      "dominio": "lovable.app (card)",
+      "anuncios_ativos": 600,
+      "dias_no_ar": 150,
+      "desde": "jul/2026 (aprox. na leitura)",
+      "preco": "não visível no card lido",
+      "destino": "landing page",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8 (preço não visível pontua 0)",
+      "verdicto": "ouro, concorrência concentrada",
+      "decisao": "não entrar igual; micro-nicho e mecanismo diferentes ou descartar",
+      "fonte": "Biblioteca de Anúncios Meta BR, 2026-12-15: ~600 ativos no total da página",
+      "angulo": "receitas práticas airfryer/sem açúcar em volume",
+      "funil": [
+        [
+          "Anúncio",
+          "domina topo de airfryer e sem açúcar"
+        ],
+        [
+          "Página",
+          "landing em domínio de builder"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 4,
+        "cta": 3,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Receita pronta apetitosa",
+          94
+        ],
+        [
+          "Facilidade/tempo",
+          82
+        ],
+        [
+          "Preço/CTA",
+          70
+        ],
+        [
+          "Lista do que recebe",
+          55
+        ]
+      ],
+      "proximo_teste": "Nenhum teste direto contra ela; testar ângulo tabela de trocas para família, público 40–70.",
+      "leitura": "2026-12-15/17 (mantida, não reconferida hoje)"
+    },
+    {
+      "id": "oraelya",
+      "nome": "Oraelya — oração católica por assinatura",
+      "nicho": "Devocional católico",
+      "anunciante": "Oraelya",
+      "dominio": "oraelya.com",
+      "anuncios_ativos": null,
+      "dias_no_ar": null,
+      "desde": "criativos expert E21–E30 de 2026-12-03; início [PROVA PENDENTE]",
+      "preco": "7,99€ 1º mês, depois 9,99€/mês; anual 59,99€",
+      "destino": "landing + Hotmart",
+      "nota": 7,
+      "quebra": "não visível+2+1+2+1, nota provisória 7 sem contagem de anúncios",
+      "verdicto": "ouro provisório",
+      "decisao": "modelar estrutura de kit, hooks e funil no Caminho da Intenção, sem copiar material",
+      "fonte": "Página pública 2026-12-13; pastas públicas mapeadas 2026-12-17 (227 arquivos, 30 expert, 99 animados pt)",
+      "angulo": "3 minutos de manhã, oração pronta antes do dia correr",
+      "funil": [
+        [
+          "Anúncio",
+          "30 expert + 99 animados pt no kit"
+        ],
+        [
+          "Página",
+          "mecanismo, inventário contado, planos"
+        ],
+        [
+          "VSL",
+          "4min17s, avatar IA, garantia divergente página/VSL"
+        ],
+        [
+          "Checkout",
+          "Hotmart"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 5,
+        "angulo": 5,
+        "dor": 5,
+        "mecanismo": 5,
+        "prova_demo": 4,
+        "cta": 3,
+        "alinhamento": 5,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Headline 3 minutos",
+          96
+        ],
+        [
+          "VSL/avatar",
+          90
+        ],
+        [
+          "Inventário contado",
+          74
+        ],
+        [
+          "Planos e garantia",
+          72
+        ],
+        [
+          "Depoimentos",
+          58
+        ]
+      ],
+      "proximo_teste": "Gerar 2 criativos curtos Cláudia (reenquadramento e demo Dia 1) e validar com 10 pessoas; sem tráfego sem produto/checkout.",
+      "leitura": "2026-12-15/17 (mantida, não reconferida hoje)"
+    },
+    {
+      "id": "sala-saberes",
+      "nome": "Sala de Saberes — Caderno de Leitura 1º Ano",
+      "nicho": "Leitura infantil",
+      "anunciante": "Sala de Saberes",
+      "dominio": "saladesaberes.com.br",
+      "anuncios_ativos": 19,
+      "dias_no_ar": 139,
+      "desde": "2026-07-29",
+      "preco": "R$12,90 (página); cards R$9–14,90",
+      "destino": "landing page",
+      "nota": 6,
+      "quebra": "1+2+2+0+1=6",
+      "verdicto": "média",
+      "decisao": "é a frente atual de Roberto; melhorar prova, bump e mecanismo, não clonar concorrente",
+      "fonte": "Biblioteca 2026-12-15; página lida 2026-12-04",
+      "angulo": "107 páginas, letra → sílaba → texto, imprimir ilimitado",
+      "funil": [
+        [
+          "Anúncio",
+          "~19 ativos"
+        ],
+        [
+          "Página",
+          "produto e preço claros; garantia/bônus não encontrados"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "Order bump",
+          "não encontrado"
+        ],
+        [
+          "Upsell/downsell",
+          "não encontrado"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 4,
+        "prova_demo": 3,
+        "cta": 3,
+        "alinhamento": 4,
+        "escala_variacao": 3
+      },
+      "mapa": [
+        [
+          "Promessa leitura",
+          90
+        ],
+        [
+          "Páginas/amostra",
+          78
+        ],
+        [
+          "Preço",
+          80
+        ],
+        [
+          "Entrega e impressão",
+          62
+        ]
+      ],
+      "proximo_teste": "Decidir teste 4/5/6 braços e briefing; coletar prova real autorizada.",
+      "leitura": "2026-12-15/17 (mantida, não reconferida hoje)"
+    },
+    {
+      "id": "sva",
+      "nome": "Método SVA — monetizar com Claude e IA",
+      "nicho": "Marketing digital / IA",
+      "anunciante": "Cristian Lourenço",
+      "dominio": "sistemasva.pro",
+      "anuncios_ativos": null,
+      "dias_no_ar": null,
+      "desde": "[PROVA PENDENTE]",
+      "preco": "R$47 (âncoras divergentes R$97,90 e R$497)",
+      "destino": "landing → checkout Cakto",
+      "nota": 6,
+      "quebra": "nota provisória 6: funil e página fortes, anúncios/dias não visíveis",
+      "verdicto": "média",
+      "decisao": "modelar ordem de decisão da página, nunca prova nem âncora divergente",
+      "fonte": "Página lida ao vivo 2026-12-15",
+      "angulo": "do zero à venda automática com IA, sem aparecer",
+      "funil": [
+        [
+          "Anúncio",
+          "UTM de campanha no link"
+        ],
+        [
+          "Página",
+          "vídeo 21:49, entregáveis, prova, oferta, FAQ"
+        ],
+        [
+          "VSL",
+          "aula gratuita embutida"
+        ],
+        [
+          "Checkout",
+          "Cakto, mesmo link nos CTAs"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 4,
+        "prova_demo": 3,
+        "cta": 5,
+        "alinhamento": 4,
+        "escala_variacao": 3
+      },
+      "mapa": [
+        [
+          "Headline + vídeo",
+          95
+        ],
+        [
+          "CTA preço repetido",
+          90
+        ],
+        [
+          "Prova em prints",
+          82
+        ],
+        [
+          "Entregáveis empilhados",
+          70
+        ],
+        [
+          "FAQ objeções",
+          55
+        ]
+      ],
+      "proximo_teste": "Adaptar estrutura a uma frente real com prova própria; medir clique no CTA da página modelo.",
+      "leitura": "2026-12-15/17 (mantida, não reconferida hoje)"
+    },
+    {
+      "id": "terco-devocional",
+      "nome": "Terço de madeira São Bento — sagradoterco.icu",
+      "nicho": "Devocional católico (produto físico)",
+      "anunciante": "páginas diversas, mesmo domínio",
+      "dominio": "devocional.sagradoterco.icu",
+      "anuncios_ativos": 48,
+      "dias_no_ar": 7,
+      "desde": "cards concentrados 2026-12-08 a 12",
+      "preco": "R$53,84 → R$34,56; downsell R$23,84",
+      "destino": "landing → checkout outro domínio",
+      "nota": 5,
+      "quebra": "2+0+2+0+1=5",
+      "verdicto": "descarta como modelo de prova",
+      "decisao": "modelar só mecânica landing→checkout→downsell de saída; não modelar cronômetro, prova nem garantia sem canal",
+      "fonte": "Biblioteca 2026-12-15 (~48 no termo) e funil lido sem comprar 2026-12-15",
+      "angulo": "terço com mistérios gravados, proteção e presente",
+      "funil": [
+        [
+          "Anúncio",
+          "termo devocional, destino landing"
+        ],
+        [
+          "Página",
+          "urgência, +17 mil vendidos alegado, garantia 30d"
+        ],
+        [
+          "VSL",
+          "não há"
+        ],
+        [
+          "Checkout",
+          "pay.comprasegurashop.top/checkout/terco"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Downsell",
+          "voltar abre R$23,84"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 3,
+        "angulo": 3,
+        "dor": 3,
+        "mecanismo": 2,
+        "prova_demo": 2,
+        "cta": 4,
+        "alinhamento": 3,
+        "escala_variacao": 3
+      },
+      "mapa": [
+        [
+          "Produto e preço",
+          94
+        ],
+        [
+          "Urgência/estoque",
+          88
+        ],
+        [
+          "Avaliação/depoimentos",
+          76
+        ],
+        [
+          "Garantia",
+          60
+        ],
+        [
+          "FAQ",
+          42
+        ]
+      ],
+      "proximo_teste": "Nenhum; usar como referência de downsell honesto no Caminho quando houver checkout real.",
+      "leitura": "2026-12-15/17 (mantida, não reconferida hoje)"
+    },
+    {
+      "id": "horta",
+      "nome": "Horta em casa — Minhas Plantas",
+      "nicho": "Horta em casa",
+      "anunciante": "Minhas Plantas",
+      "dominio": "não visível no card",
+      "anuncios_ativos": 7,
+      "dias_no_ar": 28,
+      "desde": "2026-11-17",
+      "preco": "R$10",
+      "destino": "site",
+      "nota": 3,
+      "quebra": "0+1+1+0+1=3",
+      "verdicto": "descarta por enquanto",
+      "decisao": "espaço livre, demanda não provada; validar conversa antes de construir",
+      "fonte": "Biblioteca Meta BR 2026-12-15: ~60 no termo, só 2 infoprodutos diretos",
+      "angulo": "horta em casa para economia e saúde",
+      "funil": [
+        [
+          "Anúncio",
+          "~7 ativos da página"
+        ],
+        [
+          "Página",
+          "site, estrutura [PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 3,
+        "angulo": 3,
+        "dor": 3,
+        "mecanismo": 2,
+        "prova_demo": 2,
+        "cta": 3,
+        "alinhamento": 3,
+        "escala_variacao": 2
+      },
+      "mapa": [
+        [
+          "Foto da horta",
+          85
+        ],
+        [
+          "Preço",
+          70
+        ],
+        [
+          "Benefício economia",
+          62
+        ]
+      ],
+      "proximo_teste": "10 conversas com perfil 35–60 antes de qualquer construção.",
+      "leitura": "2026-12-15/17 (mantida, não reconferida hoje)"
+    },
+    {
+      "id": "cardapio-air-fryer-200",
+      "nome": "Cardápio Air Fryer: 200 receitas",
+      "nicho": "Receitas airfryer",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 130,
+      "dias_no_ar": 385,
+      "desde": "385 dias na base dez/2026",
+      "preco": "R$8",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8",
+      "verdicto": "diamante de tempo, alerta de preço",
+      "decisao": "só com mecanismo próprio (tempo/temperatura + menu semanal), nunca R$8 contra R$8",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "200 receitas, número concreto",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "130 ativos, 385 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Validar menu semanal airfryer com 10 pessoas a R$14,90-19,90"
+    },
+    {
+      "id": "bebe-comilao",
+      "nome": "Cardápio Bebê Comilão — introdução alimentar",
+      "nicho": "Maternidade e bebê",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 236,
+      "dias_no_ar": 75,
+      "desde": "75 dias na base dez/2026",
+      "preco": "R$10",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8",
+      "verdicto": "ouro com alerta de compliance",
+      "decisao": "só com revisão pediátrica/nutricional; sem isso descartar",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "cardápio por idade, medo de errar textura/corte",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "236 ativos, 75 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Não construir sem profissional; primeiro validar dor com 10 mães"
+    },
+    {
+      "id": "molduras-professoras",
+      "nome": "Molduras e painéis para professoras (WhatsApp)",
+      "nicho": "Educação infantil",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 186,
+      "dias_no_ar": 161,
+      "desde": "161 dias na base dez/2026",
+      "preco": "não visível",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8 (preço não visível=0)",
+      "verdicto": "ouro, destino WhatsApp",
+      "decisao": "modelar formato kit para professora; flipbook/painel próprio, prova real",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "material pronto para sala, economia de tempo",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "186 ativos, 161 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Testar kit flipbook sala de aula com 10 professoras"
+    },
+    {
+      "id": "moldes-costura-2000",
+      "nome": "+2.000 moldes de costura",
+      "nicho": "Costura e moda",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 93,
+      "dias_no_ar": 116,
+      "desde": "116 dias na base dez/2026",
+      "preco": "R$10",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8",
+      "verdicto": "ouro com alerta de preço",
+      "decisao": "micro-nicho de molde com tamanho certo, não volume genérico",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "quantidade enorme por preço baixo",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "93 ativos, 116 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Validar molde por peça específica antes de produzir"
+    },
+    {
+      "id": "planilha-graficas",
+      "nome": "Planilha de controle para gráficas",
+      "nicho": "Planilha profissional",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 460,
+      "dias_no_ar": 37,
+      "desde": "37 dias na base dez/2026",
+      "preco": "não visível",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8 (preço não visível=0)",
+      "verdicto": "ouro, B2B específico",
+      "decisao": "planilha por profissão é a entrada; escolher profissão com dor de custo",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "controle de produção/custo para gráfica",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "460 ativos, 37 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Entrevistar 5 gráficas ou profissão equivalente"
+    },
+    {
+      "id": "planilha-custo-casa",
+      "nome": "Planilha de custo para construir casa",
+      "nicho": "Planilha / casa",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 143,
+      "dias_no_ar": 187,
+      "desde": "187 dias na base dez/2026",
+      "preco": "não visível",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8 (preço não visível=0)",
+      "verdicto": "diamante de tempo",
+      "decisao": "calculadora de custo com etapa da obra, material próprio",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "medo de estourar orçamento da obra",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "143 ativos, 187 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Validar com 10 pessoas em obra/reforma"
+    },
+    {
+      "id": "documentos-psicologos",
+      "nome": "Kit 120 modelos de documentos psicológicos",
+      "nicho": "Profissões e técnicos",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 297,
+      "dias_no_ar": 180,
+      "desde": "180 dias na base dez/2026",
+      "preco": "R$8,60",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8",
+      "verdicto": "diamante de tempo, alerta legal",
+      "decisao": "só com revisão profissional da área; modelo genérico é risco",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "documento pronto economiza hora clínica",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "297 ativos, 180 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Não entrar sem profissional parceiro"
+    },
+    {
+      "id": "parabolas-jesus",
+      "nome": "As Parábolas de Jesus explicadas",
+      "nicho": "Religião / devocional",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 95,
+      "dias_no_ar": 97,
+      "desde": "97 dias na base dez/2026",
+      "preco": "não visível",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 7,
+      "quebra": "3+2+1+0+1=7",
+      "verdicto": "ouro provisório",
+      "decisao": "adjacente ao Caminho: explicação simples, sem promessa de fé",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "entender parábola sem linguagem difícil",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "95 ativos, 97 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Testar conteúdo devocional curto com 10 pessoas"
+    },
+    {
+      "id": "sobremesas-travessa-natal",
+      "nome": "Curso Sobremesas na Travessa (Natal)",
+      "nicho": "Receitas sazonais",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 107,
+      "dias_no_ar": 40,
+      "desde": "40 dias na base dez/2026",
+      "preco": "R$21,59",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 8,
+      "quebra": "3+2+2+0+1=8",
+      "verdicto": "ouro sazonal, janela curta",
+      "decisao": "sazonal vence rápido; só se produzir em dias, senão guardar p/ próxima data",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "sobremesa de Natal fácil e bonita",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "107 ativos, 40 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Decidir hoje: janela até 24/12"
+    },
+    {
+      "id": "recheios-secretos",
+      "nome": "Recheios Secretos: 100 receitas de recheios",
+      "nicho": "Receitas para vender",
+      "anunciante": "não nomeado na base pública",
+      "dominio": "não visível [PROVA PENDENTE]",
+      "anuncios_ativos": 29,
+      "dias_no_ar": 346,
+      "desde": "346 dias na base dez/2026",
+      "preco": "R$19,90",
+      "destino": "landing/checkout [PROVA PENDENTE]",
+      "nota": 6,
+      "quebra": "1+2+2+0+1=6",
+      "verdicto": "diamante de tempo, volume menor",
+      "decisao": "ângulo vender sem promessa de renda; ficha de custo própria",
+      "fonte": "Base pública Prospect Swipe revisada dez/2026 (comercial, leitura da Biblioteca), consultada 2026-12-18; anunciante/domínio/destino [PROVA PENDENTE]",
+      "angulo": "recheio que vende, variedade",
+      "leitura": "2026-12-18",
+      "funil": [
+        [
+          "Anúncio",
+          "29 ativos, 346 dias"
+        ],
+        [
+          "Página",
+          "[PROVA PENDENTE]"
+        ],
+        [
+          "VSL",
+          "não visível"
+        ],
+        [
+          "Checkout",
+          "não visível"
+        ],
+        [
+          "Order bump",
+          "não visível"
+        ],
+        [
+          "Upsell/downsell",
+          "não visível"
+        ]
+      ],
+      "criativo": {
+        "hook3s": 4,
+        "angulo": 4,
+        "dor": 4,
+        "mecanismo": 3,
+        "prova_demo": 3,
+        "cta": 4,
+        "alinhamento": 4,
+        "escala_variacao": 5
+      },
+      "mapa": [
+        [
+          "Quantidade/promessa concreta",
+          90
+        ],
+        [
+          "Preço",
+          85
+        ],
+        [
+          "O que recebe",
+          65
+        ]
+      ],
+      "proximo_teste": "Validar com 10 confeiteiras iniciantes"
+    }
+  ],
+  "atualizacao": "2026-12-18 mineração nova; Biblioteca direta recusou leitura sem navegador ao vivo (403), números novos de base pública Prospect Swipe revisada dez/2026, comercial, conferir na Biblioteca antes de investir"
+}
