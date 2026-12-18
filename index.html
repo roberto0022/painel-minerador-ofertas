@@ -46,7 +46,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <button class="ghost" id="restore">Restaurar base original</button>
 <h3>Método</h3><p>1. Biblioteca de Anúncios: frase de preço × nicho, um país, só ativos.<br>2. Validar tempo × volume, corte nota 6.<br>3. Reposicionar 60–80% abaixo com material próprio.<br>4. Mapear funil sem comprar nem copiar.</p></aside>
 <section><div class="metrics" id="metrics"></div><div class="chartWrap"><h3 style="margin:0 0 8px">Gráficos ao vivo</h3><canvas id="chart" width="900" height="220"></canvas><p class="sub" id="chartLegend"></p></div><div class="offers" id="offers"></div></section>
-<section id="tab-vivo" class="tab"><h2>Ao vivo</h2>
+</main><section id="tab-vivo" class="tab"><h2>Ao vivo</h2>
 <p>Tudo que acontece no painel em tempo real: filtros, testes, execuções na Apify, mapas de funil e buscas. Eventos reais das suas ações nesta sessão, nada simulado.</p>
 <div class="grid"><article><b id="liveClock">--:--:--</b><p>Horário</p></article>
 <article><b id="liveOffers">0</b><p>Ofertas na base</p></article>
@@ -80,7 +80,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <label>Âncora de preço</label><input id="minePrice2" value="R$47">
 <label>Gatilho do nicho</label><input id="mineNiche2" value="caderno de leitura">
 <button id="mineNow">Minerar ofertas agora</button>
-<p id="mineradasStatus"></p><p id="mineradasCount"></p><div id="mineradasList"></div></section></main>
+<p id="mineradasStatus"></p><p id="mineradasCount"></p><div id="mineradasList"></div></section>
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
 <section class="card"><h3>Apify via MCP</h3><p>Conector no Lovable: Connectors → Add custom → MCP server → OAuth.</p><code>https://mcp.apify.com</code><button data-copy="https://mcp.apify.com">Copiar URL</button>
 <button id="testApify">Testar conexão Apify</button><p id="apifyStatus">Token necessário: Apify Console → Settings → API & Integrations.</p>
