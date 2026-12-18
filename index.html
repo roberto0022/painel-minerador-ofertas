@@ -50,6 +50,10 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
 <section class="card"><h3>Apify via MCP</h3><p>Conector no Lovable: Connectors → Add custom → MCP server → OAuth.</p><code>https://mcp.apify.com</code><button data-copy="https://mcp.apify.com">Copiar URL</button>
 <button id="testApify">Testar conexão Apify</button><p id="apifyStatus">Token necessário: Apify Console → Settings → API & Integrations.</p>
+<p><b>Scraping gratuito com Playwright:</b> plano Free da Apify inclui US$ 5/mês de uso. Actors oficiais sem taxa de desenvolvedor, você paga só o uso dentro do crédito grátis:</p>
+<button class="ghost" onclick="presetActor('apify~playwright-scraper')">Playwright Scraper oficial</button>
+<button class="ghost" onclick="presetActor('apify~web-scraper')">Web Scraper oficial</button>
+<button class="ghost" onclick="presetActor('apify~camoufox-scraper')">Camoufox Scraper</button>
 <label>Buscar Actor na Apify Store</label><input id="actorSearch" placeholder="facebook ads library"><button id="searchActors">Buscar Actors</button><div id="actorResults"></div>
 <label>Actor ID (usuario~nome)</label><input id="actorId" placeholder="apify~web-scraper">
 <label>Input JSON do Actor</label><textarea id="actorInput" rows="5">{}</textarea>
@@ -194,6 +198,9 @@ $('aiOffer').innerHTML=opts;$('funnelOffer').innerHTML='<option value="">Não sa
 fetch('ofertas.json').then(r=>r.json()).then(d=>{base=d.ofertas;if(!offers)offers=structuredClone(base);
 [...new Set(offers.map(o=>o.nicho))].forEach(n=>$('nicho').innerHTML+=`<option>${n}</option>`);render();fillOfferSelects()}).catch(e=>{toast('Erro ao carregar ofertas','ofertas.json não carregou: '+e.message);offers=offers||[];render()});
 
+function presetActor(id){document.getElementById('actorId').value=id;
+document.getElementById('actorInput').value=JSON.stringify({startUrls:[{url:'https://example.com'}],maxCrawlPages:10},null,2);
+document.getElementById('runStatus').textContent=id+' pronto. Troque a URL, salve o token e execute dentro do crédito grátis.'}
 // ===== Conector Apify completo (REST v2 + MCP) =====
 const APIFY='https://api.apify.com/v2';let currentRun=null,lastItems=[];
 function apifyToken(){return $('tokenApify').value.trim()||localStorage.getItem('apifyTokenLocal')||''}
