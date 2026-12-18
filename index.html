@@ -46,7 +46,16 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <button class="ghost" id="restore">Restaurar base original</button>
 <h3>Método</h3><p>1. Biblioteca de Anúncios: frase de preço × nicho, um país, só ativos.<br>2. Validar tempo × volume, corte nota 6.<br>3. Reposicionar 60–80% abaixo com material próprio.<br>4. Mapear funil sem comprar nem copiar.</p></aside>
 <section><div class="metrics" id="metrics"></div><div class="chartWrap"><h3 style="margin:0 0 8px">Gráficos ao vivo</h3><canvas id="chart" width="900" height="220"></canvas><p class="sub" id="chartLegend"></p></div><div class="offers" id="offers"></div></section>
-</main>
+<section id="tab-vivo" class="tab"><h2>Ao vivo</h2>
+<p>Tudo que acontece no painel em tempo real: filtros, testes, execuções na Apify, mapas de funil e buscas. Eventos reais das suas ações nesta sessão, nada simulado.</p>
+<div class="grid"><article><b id="liveClock">--:--:--</b><p>Horário</p></article>
+<article><b id="liveOffers">0</b><p>Ofertas na base</p></article>
+<article><b id="liveVisible">0</b><p>Visíveis no filtro</p></article>
+<article><b id="liveApify">-</b><p>Apify</p></article>
+<article><b id="liveRun">-</b><p>Última execução</p></article>
+<article><b id="liveEvents">0</b><p>Eventos na sessão</p></article></div>
+<h3>Registro ao vivo</h3><div id="liveFeed"></div>
+<button class="ghost" id="clearFeed">Limpar registro</button></section></main>
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
 <section class="card"><h3>Apify via MCP</h3><p>Conector no Lovable: Connectors → Add custom → MCP server → OAuth.</p><code>https://mcp.apify.com</code><button data-copy="https://mcp.apify.com">Copiar URL</button>
 <button id="testApify">Testar conexão Apify</button><p id="apifyStatus">Token necessário: Apify Console → Settings → API & Integrations.</p>
@@ -67,7 +76,16 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <label>Status Claude Code</label><select id="stClaude"><option>Não conectado</option><option>Conectado</option></select></section>
 <section class="card"><h3>Conector Lovable MCP</h3><p>Claude Code/Claude conectam aqui para criar, editar e publicar projetos Lovable.</p><code>https://mcp.lovable.dev</code><button data-copy="https://mcp.lovable.dev">Copiar URL</button>
 <p>Projeto: Painel Minerador de Ofertas<br>Publicado: https://oferta-funnel-radar.lovable.app</p></section>
-</main>
+<section id="tab-vivo" class="tab"><h2>Ao vivo</h2>
+<p>Tudo que acontece no painel em tempo real: filtros, testes, execuções na Apify, mapas de funil e buscas. Eventos reais das suas ações nesta sessão, nada simulado.</p>
+<div class="grid"><article><b id="liveClock">--:--:--</b><p>Horário</p></article>
+<article><b id="liveOffers">0</b><p>Ofertas na base</p></article>
+<article><b id="liveVisible">0</b><p>Visíveis no filtro</p></article>
+<article><b id="liveApify">-</b><p>Apify</p></article>
+<article><b id="liveRun">-</b><p>Última execução</p></article>
+<article><b id="liveEvents">0</b><p>Eventos na sessão</p></article></div>
+<h3>Registro ao vivo</h3><div id="liveFeed"></div>
+<button class="ghost" id="clearFeed">Limpar registro</button></section></main>
 
 <main id="funnel" class="grid" style="display:none;grid-template-columns:1fr">
 <section class="card"><h2>Mapa de páginas de destino do lead</h2>
@@ -82,7 +100,16 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <label>Domínio ou URL da oferta</label><input id="funnelUrl" placeholder="exemplo.com.br ou https://exemplo.com.br/pagina">
 <label>Oferta do painel para salvar o mapa (opcional)</label><select id="funnelOffer"><option value="">Não salvar</option></select>
 <button id="mapFunnel">Mapear funil agora</button><button class="ghost" id="funnelApify">Mapear com Apify (Actor web scraper)</button>
-<p id="funnelStatus"></p><div id="funnelResults"></div></section></main>
+<p id="funnelStatus"></p><div id="funnelResults"></div></section><section id="tab-vivo" class="tab"><h2>Ao vivo</h2>
+<p>Tudo que acontece no painel em tempo real: filtros, testes, execuções na Apify, mapas de funil e buscas. Eventos reais das suas ações nesta sessão, nada simulado.</p>
+<div class="grid"><article><b id="liveClock">--:--:--</b><p>Horário</p></article>
+<article><b id="liveOffers">0</b><p>Ofertas na base</p></article>
+<article><b id="liveVisible">0</b><p>Visíveis no filtro</p></article>
+<article><b id="liveApify">-</b><p>Apify</p></article>
+<article><b id="liveRun">-</b><p>Última execução</p></article>
+<article><b id="liveEvents">0</b><p>Eventos na sessão</p></article></div>
+<h3>Registro ao vivo</h3><div id="liveFeed"></div>
+<button class="ghost" id="clearFeed">Limpar registro</button></section></main>
 <main id="ai" class="grid" style="display:none;grid-template-columns:1fr">
 <section class="card"><h2>IA integrada via MCP + ferramentas open source</h2>
 <p>Busque repositórios de IA e MCP no GitHub em tempo real, veja licença e estrelas, monte sua configuração MCP e copie os comandos do Claude Code. Ferramentas open source completas entram no painel sem custo de licença — confira sempre a licença de cada repo antes de usar comercialmente.</p>
@@ -94,7 +121,16 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <h3>Prompt pronto para o Claude Code analisar uma oferta</h3>
 <label>Oferta</label><select id="aiOffer"></select>
 <button id="aiPromptBtn">Gerar prompt de análise</button><code id="aiPrompt"></code><button class="ghost" id="copyPrompt">Copiar prompt</button>
-</section></main>
+</section><section id="tab-vivo" class="tab"><h2>Ao vivo</h2>
+<p>Tudo que acontece no painel em tempo real: filtros, testes, execuções na Apify, mapas de funil e buscas. Eventos reais das suas ações nesta sessão, nada simulado.</p>
+<div class="grid"><article><b id="liveClock">--:--:--</b><p>Horário</p></article>
+<article><b id="liveOffers">0</b><p>Ofertas na base</p></article>
+<article><b id="liveVisible">0</b><p>Visíveis no filtro</p></article>
+<article><b id="liveApify">-</b><p>Apify</p></article>
+<article><b id="liveRun">-</b><p>Última execução</p></article>
+<article><b id="liveEvents">0</b><p>Eventos na sessão</p></article></div>
+<h3>Registro ao vivo</h3><div id="liveFeed"></div>
+<button class="ghost" id="clearFeed">Limpar registro</button></section></main>
 <dialog id="offerForm"><h2 id="ofTitle">Oferta</h2>
 <label>Nome</label><input id="ofNome"><label>Nicho</label><input id="ofNicho">
 <label>Nota 0-10</label><input id="ofNota" type="number" min="0" max="10">
@@ -284,4 +320,20 @@ nicho:x.nicho||x.category||'Importado Apify',anuncios_ativos:x.anuncios_ativos??
 preco:x.preco||x.price||'[PROVA PENDENTE]',nota:x.nota??6,verdicto:'revisar prova',decisao:'Importado da Apify; validar fonte, funil e prova antes de modelar.',
 fonte:'Apify run '+(currentRun?currentRun.id:'')+' em '+new Date().toISOString().slice(0,10),funil:[['Anúncio',x.url||'[PROVA PENDENTE]'],['Página','[PROVA PENDENTE]'],['VSL','[PROVA PENDENTE]'],['Checkout','[PROVA PENDENTE]'],['Order bump','[PROVA PENDENTE]'],['Upsell/downsell','[PROVA PENDENTE]']],criativo:{},mapa:[],leitura:new Date().toISOString().slice(0,10)}));
 offers=[...novas,...offers];save();render();apifyMsg('runStatus',novas.length+' ofertas importadas para o painel.',true)};
+
+// ===== Ao vivo: registro real de eventos =====
+let liveCount=0;
+function logEvent(tipo,msg){liveCount++;let f=$('liveFeed');if(!f)return;
+let d=document.createElement('div');d.className='funnelStep';
+d.innerHTML='<span class="badge">'+new Date().toLocaleTimeString('pt-BR')+'</span><span><b>'+esc(tipo)+'</b> '+esc(msg)+'</span>';
+f.prepend(d);while(f.children.length>80)f.lastChild.remove();
+$('liveEvents').textContent=liveCount;refreshLive()}
+function refreshLive(){$('liveOffers').textContent=offers.length;
+$('liveVisible').textContent=(window._visibleCount??offers.length);
+$('liveApify').textContent=$('apifyStatus').textContent.includes('Conectado')?'Conectado':'Não conectado';
+$('liveRun').textContent=$('runStatus').textContent.slice(0,60)||'-'}
+setInterval(()=>{$('liveClock').textContent=new Date().toLocaleTimeString('pt-BR');refreshLive()},1000);
+$('clearFeed').onclick=()=>{$('liveFeed').innerHTML='';liveCount=0;$('liveEvents').textContent=0};
+document.addEventListener('click',e=>{let b=e.target.closest('button');if(b&&b.textContent.trim())logEvent('Clique',b.textContent.trim().slice(0,60))},true);
+logEvent('Painel','carregado com '+offers.length+' ofertas');
 </script></body></html>
