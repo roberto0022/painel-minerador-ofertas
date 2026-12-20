@@ -195,11 +195,12 @@ x.fillStyle='#9fb0c3';x.fillText(String(o.nome).slice(0,10),i*bw+12,192)});
 $('chartLegend').textContent='Top 10 por oportunidade nos filtros atuais. Verde nota 8+, âmbar 6-7, vermelho abaixo de 6.'}
 let cmp=[];function compare(id,on){cmp=on?[...cmp,id].slice(-2):cmp.filter(x=>x!=id);if(cmp.length==2){let a=offers.find(o=>o.id==cmp[0]),b=offers.find(o=>o.id==cmp[1]);show(`<h2>Comparar</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[a,b].map(o=>`<div><h3>${o.nome}</h3><p>Nota ${o.nota} • Oportunidade ${opp(o)}<br>${o.anuncios_ativos??'?'} anúncios • ${o.dias_no_ar??'?'} dias<br>${o.preco}<br>${esc(o.decisao)}</p></div>`).join('')}</div>`)}}
 function show(h){$('detail').innerHTML=h+'<button onclick="detailEl.close()">Fechar</button>';detailEl.showModal()}const detailEl=$('detail');
+function adLibraryTerm(o){let adv=String(((o.evidencia||{}).anunciante)||'').trim();if(adv&&!adv.includes('[PROVA PENDENTE]'))return adv;let nicho=String(o.nicho||'').trim();if(nicho&&nicho!=='Sem nicho')return nicho;return String(o.nome||'').replace(/^Minerada:\s*/,'').replace(/^https?:\/\//,'').trim()}
 function detail(id){let o=offers.find(x=>x.id==id),s=seal(o);show(`<h2>${esc(o.nome)}</h2><span class="badge ${s[1]}">${s[0]}</span><p><b>Fonte:</b> ${esc(o.fonte)}</p><p><b>Decisão:</b> ${esc(o.decisao)}</p>
 <h3>Evidência, não impressão</h3>
 <p>Anúncio ativo é sinal de investimento, não prova de lucro. Só vira Validada com ${evidence(o).ok}/${evidence(o).total} evidências conferidas; o resto fica [PROVA PENDENTE].</p>
 ${evidence(o).items.map(i=>`<div class="funnelStep"><span class="badge">${i[1]?'Visto':'[PROVA PENDENTE]'}</span><span>${esc(i[0])}</span></div>`).join('')}
-<p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(o.nome)}&search_type=keyword_exact_phrase">Conferir na Biblioteca de Anúncios</a></p>
+<p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(adLibraryTerm(o))}&search_type=keyword_exact_phrase">Conferir na Biblioteca de Anúncios</a></p>
 <label>Anunciante visto</label><input id="evAnunciante" value="${esc((o.evidencia||{}).anunciante||'')}">
 <label>URL da fonte conferida</label><input id="evFonte" value="${esc((o.evidencia||{}).fonte_url||'')}">
 <label><input type="checkbox" id="evPreco" ${(o.evidencia||{}).preco_visto?'checked':''}> Preço visto na página</label>
@@ -471,7 +472,7 @@ $('mineradasList').innerHTML=m.length?m.map(o=>`<article><span class="badge">Not
 <h3>${esc(o.nome)}</h3><p>${esc(o.nicho)} · ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios · ${o.dias_no_ar??'[PROVA PENDENTE]'} dias · ${esc(o.preco)}</p>
 <p>${esc(o.decisao||'')}</p><p>Fonte: ${esc(o.fonte||'[PROVA PENDENTE]')}</p>
 ${(o.funil||[]).map(f=>{let u=(f.match(/https?:\/\/\S+/)||[])[0];return u?`<div class="funnelStep"><span>${esc(f.split(':')[0])}</span><span><a target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a> <button class="ghost" onclick="showTab('funnel');document.getElementById('viewUrl').value='${esc(u)}';embedView()">Ver embutido</button></span></div>`:''}).join('')}
-<p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(o.nicho)}&search_type=keyword_exact_phrase">Ver anúncios na Biblioteca</a></p>
+<p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(adLibraryTerm(o))}&search_type=keyword_exact_phrase">Ver anúncios na Biblioteca</a></p>
 <button onclick="detail('${esc(o.id)}')">Oferta completa</button></article>`).join('')
 :'<p>Nenhuma oferta minerada ainda. Clique em Minerar ofertas agora e as nota 6+ aparecem aqui ao vivo.</p>'}
 setInterval(renderMineradas,3000);renderMineradas();
