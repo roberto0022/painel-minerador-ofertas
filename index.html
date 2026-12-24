@@ -162,13 +162,14 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <label>Nota 0-10</label><input id="ofNota" type="number" min="0" max="10">
 <label>Preço</label><input id="ofPreco"><label>Decisão</label><textarea id="ofDecisao"></textarea>
 <button id="ofSave">Salvar oferta</button><button class="ghost" onclick="document.getElementById('offerForm').close()">Cancelar</button></dialog>
-<div id="toasts" aria-live="assertive"></div><dialog id="detail"></dialog>
+<div id="toasts" aria-live="assertive"></div><dialog id="detail"></dialog><dialog id="confirmBox"><h2 id="confirmTitle">Confirmar</h2><p id="confirmMsg"></p><button id="confirmYes">Confirmar e rodar</button> <button class="ghost" id="confirmNo">Cancelar</button></dialog>
 <script>
 let base=[],offers=[];try{offers=JSON.parse(localStorage.getItem('mineradorOffers')||'[]')||[]}catch(e){localStorage.removeItem('mineradorOffers');offers=[]}
 function normOffer(o,i){o=o&&typeof o=='object'?o:{};return{id:String(o.id||('oferta-'+Date.now()+'-'+(i||0))),nome:String(o.nome||'Sem nome'),nicho:String(o.nicho||'Sem nicho'),nota:Math.max(0,Math.min(10,+o.nota||0)),anuncios_ativos:o.anuncios_ativos==null?null:+o.anuncios_ativos||0,dias_no_ar:o.dias_no_ar==null?null:+o.dias_no_ar||0,preco:String(o.preco||'[PROVA PENDENTE]'),verdicto:String(o.verdicto||'revisar prova'),decisao:String(o.decisao||''),fonte:String(o.fonte||'[PROVA PENDENTE]'),funil:Array.isArray(o.funil)?o.funil.map(f=>Array.isArray(f)?[String(f[0]||'Etapa'),String(f[1]||'')]:[String(f).split(/:\s(?=https?:)/)[0]||'Etapa',String(f).includes('http')?String(f).slice(String(f).indexOf('http')):String(f)]):[],criativo:o.criativo&&typeof o.criativo=='object'?o.criativo:{},mapa:Array.isArray(o.mapa)?o.mapa:[],variantes:Array.isArray(o.variantes)?o.variantes:[],evidencia:o.evidencia&&typeof o.evidencia=='object'?o.evidencia:{},enriquecimento:o.enriquecimento&&typeof o.enriquecimento=='object'?o.enriquecimento:null,proximo_teste:o.proximo_teste||'',leitura:o.leitura||''}}
 offers=(Array.isArray(offers)?offers:[]).map(normOffer);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(title,msg,ok=false){let t=document.createElement('div');t.className='toast'+(ok?' ok':'');
+function askConfirm(title,msg){return new Promise(res=>{let d=$('confirmBox');$('confirmTitle').textContent=title;$('confirmMsg').textContent=msg;let done=v=>{try{d.close()}catch(e){}res(v)};$('confirmYes').onclick=()=>done(true);$('confirmNo').onclick=()=>done(false);d.oncancel=()=>done(false);if(!d.open)d.showModal();$('confirmYes').focus()})}
 t.innerHTML='<b>'+esc(title)+'</b>'+esc(msg);document.getElementById('toasts').appendChild(t);
 setTimeout(()=>t.remove(),ok?4500:9000)}
 window.addEventListener('error',e=>toast('Erro no painel',e.message||'erro desconhecido'));
@@ -466,7 +467,7 @@ score:items.length*2+doms.size*5+completeness}}
 async function testActorsComparativo(){let term=($('minePrice2').value.trim()+' '+$('mineNiche2').value.trim()).trim();
 if(!$('mineNiche2').value.trim()){toast('Nicho vazio','Informe o gatilho do nicho antes de testar.');return}
 if(!apifyToken()){toast('Sem token','Cole e salve seu token Apify primeiro.');return}
-if(!confirm('Testar os 6 Actors com a busca "'+term+'", limite de 20 anúncios cada? Isso consome crédito Apify de 6 runs pequenas.'))return;
+if(!await askConfirm('Testar os 6 Actors','Busca "'+term+'", limite de 20 anúncios cada. Isso consome crédito Apify de 6 runs pequenas.'))return;
 let btn=$('testActors');btn.disabled=true;let rows=[];
 $('actorTestStatus').textContent='Testando Actors um a um com a mesma busca "'+term+'" (20 anúncios cada)...';
 for(let actor of ADS_ACTORS){let t0=Date.now();
@@ -493,7 +494,7 @@ if(!o){toast('Oferta não encontrada','Ela pode ter sido excluída.');return}
 let url=offerPageUrl(o);
 if(!url){toast('Sem página','Esta oferta não tem URL de página para abrir. [PROVA PENDENTE]');return}
 if(!apifyToken()){toast('Sem token','Cole e salve seu token Apify primeiro.');return}
-if(!confirm('Abrir '+url+' com o Playwright Scraper da Apify para extrair preço, checkout, bumps, garantia, WhatsApp e expert/faceless? Consome crédito de 1 run pequena.'))return;
+if(!await askConfirm('Enriquecer com Playwright','Abrir '+url+' com o Playwright Scraper da Apify para extrair preço, checkout, bumps, garantia, WhatsApp e expert/faceless. Consome crédito de 1 run pequena.'))return;
 toast('Playwright','Abrindo a página da oferta...',true);logEvent('Playwright',url);
 try{let pageFunction=`async ({page}) => { await page.waitForTimeout(2500); return await page.evaluate(() => { const text=(document.body?document.body.innerText:'').slice(0,30000); const links=[...document.querySelectorAll('a[href]')].slice(0,200).map(a=>({href:a.href,text:(a.innerText||'').trim().slice(0,120)})); return {url:location.href,title:document.title,text:text,links:links}; }); }`;
 let out=await runActorRaw('apify~playwright-scraper',{startUrls:[{url:url}],pageFunction:pageFunction,maxRequestsPerCrawl:1,proxyConfiguration:{useApifyProxy:true}},5);
