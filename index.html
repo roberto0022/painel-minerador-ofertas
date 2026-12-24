@@ -169,9 +169,10 @@ function normOffer(o,i){o=o&&typeof o=='object'?o:{};return{id:String(o.id||('of
 offers=(Array.isArray(offers)?offers:[]).map(normOffer);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(title,msg,ok=false){let t=document.createElement('div');t.className='toast'+(ok?' ok':'');
-function askConfirm(title,msg){return new Promise(res=>{let d=$('confirmBox');$('confirmTitle').textContent=title;$('confirmMsg').textContent=msg;let done=v=>{try{d.close()}catch(e){}res(v)};$('confirmYes').onclick=()=>done(true);$('confirmNo').onclick=()=>done(false);d.oncancel=()=>done(false);if(!d.open)d.showModal();$('confirmYes').focus()})}
 t.innerHTML='<b>'+esc(title)+'</b>'+esc(msg);document.getElementById('toasts').appendChild(t);
 setTimeout(()=>t.remove(),ok?4500:9000)}
+function askConfirm(title,msg){return new Promise(res=>{let d=document.getElementById('confirmBox');document.getElementById('confirmTitle').textContent=title;document.getElementById('confirmMsg').textContent=msg;let done=v=>{try{d.close()}catch(e){}res(v)};document.getElementById('confirmYes').onclick=()=>done(true);document.getElementById('confirmNo').onclick=()=>done(false);d.oncancel=()=>done(false);if(!d.open)d.showModal();document.getElementById('confirmYes').focus()})}
+window.askConfirm=askConfirm;
 window.addEventListener('error',e=>toast('Erro no painel',e.message||'erro desconhecido'));
 window.addEventListener('unhandledrejection',e=>toast('Erro no painel',(e.reason&&e.reason.message)||String(e.reason)));
 const $=id=>document.getElementById(id);
