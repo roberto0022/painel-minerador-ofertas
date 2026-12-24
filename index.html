@@ -161,7 +161,9 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <button id="ofSave">Salvar oferta</button><button class="ghost" onclick="document.getElementById('offerForm').close()">Cancelar</button></dialog>
 <div id="toasts" aria-live="assertive"></div><dialog id="detail"></dialog>
 <script>
-let base=[],offers=null;try{offers=JSON.parse(localStorage.getItem('mineradorOffers')||'null')}catch(e){localStorage.removeItem('mineradorOffers')}
+let base=[],offers=[];try{offers=JSON.parse(localStorage.getItem('mineradorOffers')||'[]')||[]}catch(e){localStorage.removeItem('mineradorOffers');offers=[]}
+function normOffer(o,i){o=o&&typeof o=='object'?o:{};return{id:String(o.id||('oferta-'+Date.now()+'-'+(i||0))),nome:String(o.nome||'Sem nome'),nicho:String(o.nicho||'Sem nicho'),nota:Math.max(0,Math.min(10,+o.nota||0)),anuncios_ativos:o.anuncios_ativos==null?null:+o.anuncios_ativos||0,dias_no_ar:o.dias_no_ar==null?null:+o.dias_no_ar||0,preco:String(o.preco||'[PROVA PENDENTE]'),verdicto:String(o.verdicto||'revisar prova'),decisao:String(o.decisao||''),fonte:String(o.fonte||'[PROVA PENDENTE]'),funil:Array.isArray(o.funil)?o.funil.map(f=>Array.isArray(f)?[String(f[0]||'Etapa'),String(f[1]||'')]:[String(f).split(/:\s(?=https?:)/)[0]||'Etapa',String(f).includes('http')?String(f).slice(String(f).indexOf('http')):String(f)]):[],criativo:o.criativo&&typeof o.criativo=='object'?o.criativo:{},mapa:Array.isArray(o.mapa)?o.mapa:[],variantes:Array.isArray(o.variantes)?o.variantes:[],evidencia:o.evidencia&&typeof o.evidencia=='object'?o.evidencia:{},proximo_teste:o.proximo_teste||'',leitura:o.leitura||''}}
+offers=(Array.isArray(offers)?offers:[]).map(normOffer);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(title,msg,ok=false){let t=document.createElement('div');t.className='toast'+(ok?' ok':'');
 t.innerHTML='<b>'+esc(title)+'</b>'+esc(msg);document.getElementById('toasts').appendChild(t);
@@ -170,26 +172,26 @@ window.addEventListener('error',e=>toast('Erro no painel',e.message||'erro desco
 window.addEventListener('unhandledrejection',e=>toast('Erro no painel',(e.reason&&e.reason.message)||String(e.reason)));
 const $=id=>document.getElementById(id);
 setInterval(()=>$('clock').textContent=new Date().toLocaleString('pt-BR'),1000);
-function price(o){let m=String(o.preco||'').replace('.','').match(/R\$\s?([\d,]+)/);return m?parseFloat(m[1].replace(',','.')):null}
+function price(o){let m=String(o.preco||'').match(/R\$\s?([\d.,]+)/);if(!m)return null;let s=m[1];if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');let n=parseFloat(s);return isNaN(n)?null:n}
 function opp(o){return Math.round((o.nota*6)+Math.min(25,(o.dias_no_ar||0)/12)+Math.min(15,(o.anuncios_ativos||0)/30))}
-function evidence(o){let e=o.evidencia||{};let items=[['Anúncios conferidos na Biblioteca',!!e.anuncios_em],['Anunciante identificado',!!e.anunciante],['Preço visto na página',!!e.preco_visto],['Funil aberto e visto',!!e.funil_visto],['Fonte registrada',!!(e.fonte_url||o.fonte)]];return{items,ok:items.filter(i=>i[1]).length,total:items.length}}
+function evidence(o){let e=o.evidencia||{};let items=[['Anúncios conferidos na Biblioteca',!!e.anuncios_em],['Anunciante identificado',!!e.anunciante&&!String(e.anunciante).includes('[PROVA PENDENTE]')],['Preço visto na página',!!e.preco_visto],['Funil aberto e visto',!!e.funil_visto],['Fonte registrada',!!(e.fonte_url||o.fonte)]];return{items,ok:items.filter(i=>i[1]).length,total:items.length}}
 function seal(o){if(o.nota<6)return['Descartar','bad'];let ev=evidence(o);if(ev.ok<ev.total)return['Revisar prova','mid'];if(o.nota>=8&&(o.dias_no_ar||0)>=60)return['Validada','ok'];return['Promissora','mid']}
 function save(){localStorage.setItem('mineradorOffers',JSON.stringify(offers))}
 function filtered(){let q=$('q').value.toLowerCase();return offers.filter(o=>
 (!q||JSON.stringify(o).toLowerCase().includes(q))&&(!$('nicho').value||o.nicho==$('nicho').value)&&
-(!$('veredito').value||o.verdicto.toLowerCase().includes($('veredito').value.toLowerCase()))&&
-(!$('fonte').value||o.fonte.toLowerCase().includes($('fonte').value.toLowerCase()))&&o.nota>=$('nota').value&&
+(!$('veredito').value||String(o.verdicto||'').toLowerCase().includes($('veredito').value.toLowerCase()))&&
+(!$('fonte').value||String(o.fonte||'').toLowerCase().includes($('fonte').value.toLowerCase()))&&o.nota>=$('nota').value&&
 (o.anuncios_ativos||0)>=$('ads').value&&(o.dias_no_ar||0)>=$('diasMin').value&&(!$('diasMax').value||(o.dias_no_ar||0)<=$('diasMax').value)&&
 (!$('precoMax').value||(price(o)!=null&&price(o)<=$('precoMax').value))&&(!$('soPreco').checked||price(o)!=null)&&
 (!$('semPreco').checked||price(o)==null)&&(!$('diamante').checked||(o.dias_no_ar||0)>=180)&&(!$('excluirDesc').checked||o.nota>=6)
 ).sort((a,b)=>({oportunidade:opp(b)-opp(a),nota:b.nota-a.nota,ads:(b.anuncios_ativos||0)-(a.anuncios_ativos||0),dias:(b.dias_no_ar||0)-(a.dias_no_ar||0),preco:(price(a)??9999)-(price(b)??9999)}[$('ordem').value]))}
-function render(){let f=filtered();$('notaVal').textContent=$('nota').value;
+function render(){if(!Array.isArray(offers))offers=[];let f=filtered();window._visibleCount=f.length;$('notaVal').textContent=$('nota').value;
 $('metrics').innerHTML=[['Visíveis',f.length+'/'+offers.length],['Nota média',f.length?(f.reduce((s,o)=>s+o.nota,0)/f.length).toFixed(1):0],['Anúncios somados',f.reduce((s,o)=>s+(o.anuncios_ativos||0),0)],['Maior tempo',Math.max(0,...f.map(o=>o.dias_no_ar||0))+'d']].map(x=>`<div class="card metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
 $('offers').innerHTML=f.map(o=>{let s=seal(o);return `<article class="card offer" onclick="detail('${esc(o.id)}')"><span class="badge ${s[1]}">${s[0]}</span><span class="badge">Nota ${o.nota}</span><span class="badge">Oportunidade ${opp(o)}</span><h3>${esc(o.nome)}</h3>${(()=>{let dom=domOf(o),tr=trendInfo(dom),w=lsGet('mineradorWatchlist',[]).includes(dom);
 let vars=(o.variantes||[]);let totVar=vars.reduce((a,v)=>a+v.variantes,0);
 return `<p>${tr?`<span class="badge">${tr.label}</span> 7d: ${tr.d7>=0?'+':''}${tr.d7} · 30d: ${tr.d30>=0?'+':''}${tr.d30} anúncios · visto de ${tr.first} a ${tr.last} (${tr.snaps} snapshots)`:'<span class="badge">● estável</span> histórico começa na próxima mineração'}</p>
 ${vars.length?`<p><span class="badge">${vars.length} criativo(s) · ${totVar} variante(s)</span></p>`+vars.slice(0,3).map(v=>`<div class="funnelStep"><span>${v.variantes}x</span><span>${esc(v.texto.slice(0,160))}</span></div>`).join(''):''}
-<button class="ghost" onclick="toggleWatch('${esc(dom)}')">${w?'★ Na watchlist (remover)':'☆ Vigiar na watchlist'}</button>`})()}<p>${esc(o.nicho)} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${esc(o.preco)} • ${esc(o.verdicto)}</p><p>${esc(o.decisao)}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare('${esc(o.id)}',this.checked)"> comparar</label> <button class="ghost" onclick="event.stopPropagation();delOffer('${esc(o.id)}')">Excluir</button></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>';drawChart(f)}
+<button class="ghost" onclick="event.stopPropagation();toggleWatch('${esc(dom)}')">${w?'★ Na watchlist (remover)':'☆ Vigiar na watchlist'}</button>`})()}<p>${esc(o.nicho)} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${esc(o.preco)} • ${esc(o.verdicto)}</p><p>${esc(o.decisao)}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare('${esc(o.id)}',this.checked)"> comparar</label> <button class="ghost" onclick="event.stopPropagation();delOffer('${esc(o.id)}')">Excluir</button></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>';drawChart(f)}
 function drawChart(f){let c=$('chart');if(!c)return;let x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
 if(!f.length){x.fillStyle='#9fb0c3';x.font='16px system-ui';x.fillText('Sem dados nos filtros atuais.',18,40);$('chartLegend').textContent='';return}
 let top=[...f].sort((a,b)=>opp(b)-opp(a)).slice(0,10),max=Math.max(...top.map(opp),1),bw=Math.min(90,c.width/Math.max(top.length,1));
@@ -197,10 +199,10 @@ top.forEach((o,i)=>{let h=(opp(o)/max)*140;x.fillStyle=o.nota>=8?'#46a758':o.not
 x.fillRect(i*bw+12,170-h,bw-24,h);x.fillStyle='#e8eef5';x.font='13px system-ui';x.fillText(opp(o),i*bw+14,162-h);
 x.fillStyle='#9fb0c3';x.fillText(String(o.nome).slice(0,10),i*bw+12,192)});
 $('chartLegend').textContent='Top 10 por oportunidade nos filtros atuais. Verde nota 8+, âmbar 6-7, vermelho abaixo de 6.'}
-let cmp=[];function compare(id,on){cmp=on?[...cmp,id].slice(-2):cmp.filter(x=>x!=id);if(cmp.length==2){let a=offers.find(o=>o.id==cmp[0]),b=offers.find(o=>o.id==cmp[1]);show(`<h2>Comparar</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[a,b].map(o=>`<div><h3>${o.nome}</h3><p>Nota ${o.nota} • Oportunidade ${opp(o)}<br>${o.anuncios_ativos??'?'} anúncios • ${o.dias_no_ar??'?'} dias<br>${o.preco}<br>${esc(o.decisao)}</p></div>`).join('')}</div>`)}}
-function show(h){$('detail').innerHTML=h+'<button onclick="detailEl.close()">Fechar</button>';detailEl.showModal()}const detailEl=$('detail');
+let cmp=[];function compare(id,on){cmp=on?[...cmp,id].slice(-2):cmp.filter(x=>x!=id);if(cmp.length==2){let a=offers.find(o=>o.id==cmp[0]),b=offers.find(o=>o.id==cmp[1]);if(a&&b)show(`<h2>Comparar</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[a,b].map(o=>`<div><h3>${esc(o.nome)}</h3><p>Nota ${o.nota} • Oportunidade ${opp(o)}<br>${o.anuncios_ativos??'?'} anúncios • ${o.dias_no_ar??'?'} dias<br>${esc(o.preco)}<br>${esc(o.decisao)}</p></div>`).join('')}</div>`)}}
+function show(h){$('detail').innerHTML=h+'<button onclick="detailEl.close()">Fechar</button>';if(!detailEl.open)detailEl.showModal()}const detailEl=$('detail');
 function adLibraryTerm(o){let adv=String(((o.evidencia||{}).anunciante)||'').trim();if(adv&&!adv.includes('[PROVA PENDENTE]'))return adv;let nicho=String(o.nicho||'').trim();if(nicho&&nicho!=='Sem nicho')return nicho;return String(o.nome||'').replace(/^Minerada:\s*/,'').replace(/^https?:\/\//,'').trim()}
-function detail(id){let o=offers.find(x=>x.id==id),s=seal(o);show(`<h2>${esc(o.nome)}</h2><span class="badge ${s[1]}">${s[0]}</span><p><b>Fonte:</b> ${esc(o.fonte)}</p><p><b>Decisão:</b> ${esc(o.decisao)}</p>
+function detail(id){let o=offers.find(x=>x.id==id);if(!o){toast('Oferta não encontrada','Ela pode ter sido excluída.');return}o=normOffer(o);let s=seal(o);show(`<h2>${esc(o.nome)}</h2><span class="badge ${s[1]}">${s[0]}</span><p><b>Fonte:</b> ${esc(o.fonte)}</p><p><b>Decisão:</b> ${esc(o.decisao)}</p>
 <h3>Evidência, não impressão</h3>
 <p>Anúncio ativo é sinal de investimento, não prova de lucro. Só vira Validada com ${evidence(o).ok}/${evidence(o).total} evidências conferidas; o resto fica [PROVA PENDENTE].</p>
 ${evidence(o).items.map(i=>`<div class="funnelStep"><span class="badge">${i[1]?'Visto':'[PROVA PENDENTE]'}</span><span>${esc(i[0])}</span></div>`).join('')}
@@ -209,7 +211,7 @@ ${evidence(o).items.map(i=>`<div class="funnelStep"><span class="badge">${i[1]?'
 <label>URL da fonte conferida</label><input id="evFonte" value="${esc((o.evidencia||{}).fonte_url||'')}">
 <label><input type="checkbox" id="evPreco" ${(o.evidencia||{}).preco_visto?'checked':''}> Preço visto na página</label>
 <label><input type="checkbox" id="evFunil" ${(o.evidencia||{}).funil_visto?'checked':''}> Funil aberto e visto</label>
-<button onclick="saveEvidence('${esc(o.id)}')">Salvar evidência conferida hoje</button><p><b>Próximo teste:</b> ${esc(o.proximo_teste||'[PROVA PENDENTE]')}</p><h3>Funil</h3>${(o.funil||[]).map(x=>`<p><b>${esc(x[0])}:</b> ${esc(x[1])}</p>`).join('')}<h3>Criativo campeão 0–5</h3>${Object.entries(o.criativo||{}).map(([k,v])=>`<p>${esc(k)}: ${esc(v)}<span class="bar"><i style="width:${v*20}%"></i></span></p>`).join('')}<h3>Mapa de atenção — inferência, não heatmap real</h3>${(o.mapa||[]).map(x=>`<p>${esc(x[0])} ${esc(x[1])}%<span class="bar"><i style="width:${x[1]}%"></i></span></p>`).join('')}<p>Última leitura: ${esc(o.leitura||'')}</p><button onclick="recheck('${o.id}')">Marcar reconferida hoje</button><button class="ghost" onclick="editOffer('${o.id}')">Editar</button><button class="ghost" onclick="delOffer('${o.id}')">Excluir</button>`)}
+<button onclick="saveEvidence('${esc(o.id)}')">Salvar evidência conferida hoje</button><p><b>Próximo teste:</b> ${esc(o.proximo_teste||'[PROVA PENDENTE]')}</p><h3>Funil</h3>${(o.funil||[]).map(x=>`<p><b>${esc(x[0])}:</b> ${esc(x[1])}</p>`).join('')}<h3>Criativo campeão 0–5</h3>${Object.entries(o.criativo||{}).map(([k,v])=>`<p>${esc(k)}: ${esc(v)}<span class="bar"><i style="width:${Math.max(0,Math.min(100,(+v||0)*20))}%"></i></span></p>`).join('')}<h3>Mapa de atenção — inferência, não heatmap real</h3>${(o.mapa||[]).map(x=>`<p>${esc(x[0])} ${esc(x[1])}%<span class="bar"><i style="width:${x[1]}%"></i></span></p>`).join('')}<p>Última leitura: ${esc(o.leitura||'')}</p><button onclick="recheck('${o.id}')">Marcar reconferida hoje</button><button class="ghost" onclick="editOffer('${o.id}')">Editar</button><button class="ghost" onclick="delOffer('${o.id}')">Excluir</button>`)}
 function recheck(id){let o=offers.find(x=>x.id==id);o.leitura=new Date().toISOString().slice(0,10);save();detail(id);render()}
 let editingId=null;
 function editOffer(id){editingId=id;let o=id?offers.find(x=>x.id==id):null;
@@ -221,25 +223,25 @@ if(!nome){toast('Nome obrigatório','Informe o nome da oferta.');return}
 let o=editingId?offers.find(x=>x.id==editingId):{id:'oferta-'+Date.now(),anuncios_ativos:null,dias_no_ar:null,verdicto:'revisar prova',fonte:'Cadastro manual '+new Date().toISOString().slice(0,10),funil:[],criativo:{},mapa:[]};
 Object.assign(o,{nome,nicho:$('ofNicho').value||'Sem nicho',nota:Math.max(0,Math.min(10,+$('ofNota').value||0)),preco:$('ofPreco').value||'[PROVA PENDENTE]',decisao:$('ofDecisao').value});
 if(!editingId)offers.unshift(o);save();render();fillOfferSelects();$('offerForm').close();toast('Oferta salva',nome,true)});
-function delOffer(id){if(confirm('Excluir esta oferta?')){offers=offers.filter(o=>o.id!=id);save();detailEl.close();render()}}
+function delOffer(id){if(confirm('Excluir esta oferta?')){offers=offers.filter(o=>o.id!=id);cmp=cmp.filter(x=>x!=id);save();if(detailEl.open)detailEl.close();render();renderMineradas(true);fillOfferSelects();buildNicho()}}
 const presets={'Ouro validado':()=>{$('nota').value=8;$('diasMin').value=60},'Diamante 180+':()=>$('diamante').checked=true,'Volume 200+':()=>$('ads').value=200,'Até R$20':()=>$('precoMax').value=20,'Revisar prova':()=>$('semPreco').checked=true};
 $('presets').innerHTML=Object.keys(presets).map(p=>`<button class="ghost" onclick="preset('${p}')">${p}</button>`).join('');
 function preset(p){clearFilters(false);presets[p]();render()}
 function clearFilters(r=true){$('ordem').value='oportunidade';['q','veredito','diasMax','precoMax'].forEach(i=>$(i).value='');['nicho','fonte'].forEach(i=>$(i).value='');$('nota').value=0;$('ads').value=0;$('diasMin').value=0;['soPreco','semPreco','diamante','excluirDesc'].forEach(i=>$(i).checked=false);if(r)render()}
-document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',render));
+['q','nicho','veredito','fonte','nota','ads','diasMin','diasMax','precoMax','soPreco','semPreco','diamante','excluirDesc','ordem'].forEach(id=>{let e=$(id);if(e)e.addEventListener('input',render)});
 $('clear').onclick=()=>clearFilters();$('add').onclick=()=>editOffer(null);
-$('restore').onclick=()=>{offers=structuredClone(base);save();render()};
-$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ofertas:offers},null,2)],{type:'application/json'}));a.download='ofertas.json';a.click()};
+$('restore').onclick=()=>{if(!base.length){toast('Base ainda carregando','Aguarde ofertas.json carregar.');return}if(!confirm('Restaurar base original? Mineradas e edições locais serão apagadas.'))return;offers=base.map(normOffer);cmp=[];save();render();renderMineradas(true);fillOfferSelects();buildNicho();toast('Base restaurada',offers.length+' ofertas originais.',true)};
+$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ofertas:offers},null,2)],{type:'application/json'}));a.download='ofertas.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 $('import').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());let arr=d.ofertas||d;
 if(!Array.isArray(arr)||!arr.length||!arr[0].nome)throw new Error('JSON sem lista de ofertas válida.');
-offers=arr;save();render();fillOfferSelects();toast('Importado',arr.length+' ofertas importadas.',true)}
+offers=arr.map(normOffer);cmp=[];save();render();renderMineradas(true);fillOfferSelects();buildNicho();toast('Importado',arr.length+' ofertas importadas.',true)}
 catch(err){toast('Erro ao importar',err.message)}};
 function showTab(id){['panel','conn','funnel','ai','tab-vivo','tab-apis','tab-mineradas'].forEach(x=>{let el=$(x);if(el)el.style.display=x==id?'grid':'none'});
 [['tabPanel','panel'],['tabConn','conn'],['tabFunnel','funnel'],['tabAI','ai'],['tabVivo','tab-vivo'],['tabApis','tab-apis'],['tabMineradas','tab-mineradas']].forEach(([b,x])=>$(b).className=x==id?'active':'ghost')}
 $('tabPanel').onclick=()=>showTab('panel');$('tabConn').onclick=()=>showTab('conn');$('tabFunnel').onclick=()=>showTab('funnel');$('tabAI').onclick=()=>showTab('ai');$('tabVivo').onclick=()=>showTab('tab-vivo');$('tabApis').onclick=()=>showTab('tab-apis');$('tabMineradas').onclick=()=>{showTab('tab-mineradas');renderMineradas()};
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiado'}catch(e){toast('Não copiou','Selecione e copie manualmente: '+b.dataset.copy)}});
 ['stApify','stClaude'].forEach(id=>{$(id).value=localStorage.getItem(id)||'Não conectado';$(id).onchange=()=>localStorage.setItem(id,$(id).value)});
-$('saveToken').onclick=()=>{if(!$('tokenApify').value.trim()){toast('Token vazio','Cole o token Apify antes de salvar.');return}localStorage.setItem('apifyTokenLocal',$('tokenApify').value.trim());$('tokenApify').value='';$('tokenMsg').textContent='Salvo só neste navegador, mascarado.'};
+$('saveToken').onclick=()=>{if(!$('tokenApify').value.trim()){toast('Token vazio','Cole o token Apify antes de salvar.');return}localStorage.setItem('apifyTokenLocal',$('tokenApify').value.trim());localStorage.setItem('apifyToken',$('tokenApify').value.trim());$('tokenApify').value='';$('tokenMsg').textContent='Salvo só neste navegador, mascarado.'};
 
 // ===== Mapa do funil: páginas de destino do lead =====
 const FUNNEL_PATHS=[['Página de vendas',''],['Página de vendas','/pagina'],['VSL','/vsl'],['VSL','/video'],['Quiz','/quiz'],['Checkout','/checkout'],['Checkout','/comprar'],['Checkout','/pay'],['Order bump','/order-bump'],['Order bump','/bump'],['Upsell','/upsell'],['Upsell','/oferta-especial'],['Downsell','/downsell'],['Downsell','/back'],['Obrigado','/obrigado'],['Obrigado','/thank-you'],['Área de membros','/login'],['Área de membros','/membros'],['WhatsApp','/whatsapp'],['Bio/Links','/bio']];
@@ -302,24 +304,24 @@ $('ghResults').innerHTML=d.items.map(repo=>`<div class="repo"><a href="${repo.ht
 <button class="ghost" onclick="addMcp('${repo.name.replace(/[^a-zA-Z0-9_-]/g,'')}','${repo.html_url}')">Adicionar ao meu MCP</button>
 <button class="ghost" onclick="navigator.clipboard.writeText('git clone ${repo.clone_url}')">Copiar git clone</button></div>`).join('')}
 catch(e){$('ghStatus').textContent='Erro GitHub: '+e.message}};
-function addMcp(name,url){mcpServers[name]={type:'http',url:'https://mcp.apify.com',repo:url};renderMcp();
+function addMcp(name,url){mcpServers[name]={type:'http',url:'https://TROQUE-PELA-URL-DO-README',repo:url};renderMcp();
 $('ghStatus').textContent=name+' adicionado à configuração. Ajuste a URL do servidor MCP conforme o README do repo antes de usar.'}
 $('copyMcp').onclick=async e=>{try{await navigator.clipboard.writeText($('mcpConfig').textContent);e.target.textContent='Copiado';toast('Copiado','.mcp.json copiado.',true)}catch(err){toast('Não copiou',err.message)}};
 $('aiPromptBtn').onclick=()=>{let o=offers.find(x=>x.id==$('aiOffer').value);if(!o)return;
 $('aiPrompt').textContent='Use os MCPs Apify e Lovable configurados neste projeto. Analise a oferta "'+o.nome+'" ('+o.nicho+', nota '+o.nota+', '+(o.anuncios_ativos??'[PROVA PENDENTE]')+' anúncios, '+(o.dias_no_ar??'[PROVA PENDENTE]')+' dias, '+o.preco+'). Fonte: '+o.fonte+'. Decisão atual: '+o.decisao+' Mapeie as páginas de destino do lead (página, VSL, checkout, bump, upsell, downsell), sem comprar e sem copiar material de terceiros. O que não for visto fica [PROVA PENDENTE]. Termine com o próximo teste mais barato.'};
 $('copyPrompt').onclick=async e=>{try{await navigator.clipboard.writeText($('aiPrompt').textContent);e.target.textContent='Copiado'}catch(err){toast('Não copiou',err.message)}};
-function fillOfferSelects(){let opts=offers.map(o=>`<option value="${o.id}">${o.nome}</option>`).join('');
+function fillOfferSelects(){let opts=offers.map(o=>`<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('');
 $('aiOffer').innerHTML=opts;$('funnelOffer').innerHTML='<option value="">Não salvar</option>'+opts}
 
-fetch('ofertas.json').then(r=>r.json()).then(d=>{base=d.ofertas;if(!offers)offers=structuredClone(base);
-[...new Set(offers.map(o=>o.nicho))].forEach(n=>$('nicho').innerHTML+=`<option>${n}</option>`);render();fillOfferSelects()}).catch(e=>{toast('Erro ao carregar ofertas','ofertas.json não carregou: '+e.message);offers=offers||[];render()});
+function buildNicho(){let cur=$('nicho').value;$('nicho').innerHTML='<option value="">Todos</option>'+[...new Set(offers.map(o=>o.nicho).filter(Boolean))].map(n=>`<option>${esc(n)}</option>`).join('');$('nicho').value=[...$('nicho').options].some(o=>o.value==cur)?cur:''}
+fetch('ofertas.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{base=(d.ofertas||[]).map(normOffer);if(!offers.length)offers=base.map(normOffer);buildNicho();render();fillOfferSelects();renderMineradas(true)}).catch(e=>{toast('Erro ao carregar ofertas','ofertas.json não carregou: '+e.message);buildNicho();render()});
 
 function presetActor(id){document.getElementById('actorId').value=id;
 document.getElementById('actorInput').value=JSON.stringify({startUrls:[{url:'https://example.com'}],maxCrawlPages:10},null,2);
 document.getElementById('runStatus').textContent=id+' pronto. Troque a URL, salve o token e execute dentro do crédito grátis.'}
 // ===== Conector Apify completo (REST v2 + MCP) =====
 const APIFY='https://api.apify.com/v2';let currentRun=null,lastItems=[];
-function apifyToken(){return $('tokenApify').value.trim()||localStorage.getItem('apifyTokenLocal')||''}
+function apifyToken(){return $('tokenApify').value.trim()||$('tokenMineradas').value.trim()||localStorage.getItem('apifyTokenLocal')||localStorage.getItem('apifyToken')||''}
 async function apify(path,opts={}){let t=apifyToken();if(!t)throw new Error('Cole e salve seu token Apify primeiro.');
 let r;try{r=await fetch(APIFY+path,{...opts,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json',...(opts.headers||{})}})}
 catch(e){throw new Error('Falha de rede/CORS ao chamar a Apify: '+e.message)}
@@ -355,7 +357,7 @@ let novas=lastItems.map((x,i)=>({id:'apify-'+Date.now()+'-'+i,nome:x.title||x.na
 nicho:x.nicho||x.category||'Importado Apify',anuncios_ativos:x.anuncios_ativos??x.adsCount??null,dias_no_ar:x.dias_no_ar??null,
 preco:x.preco||x.price||'[PROVA PENDENTE]',nota:x.nota??6,verdicto:'revisar prova',decisao:'Importado da Apify; validar fonte, funil e prova antes de modelar.',
 fonte:'Apify run '+(currentRun?currentRun.id:'')+' em '+new Date().toISOString().slice(0,10),funil:[['Anúncio',x.url||'[PROVA PENDENTE]'],['Página','[PROVA PENDENTE]'],['VSL','[PROVA PENDENTE]'],['Checkout','[PROVA PENDENTE]'],['Order bump','[PROVA PENDENTE]'],['Upsell/downsell','[PROVA PENDENTE]']],criativo:{},mapa:[],leitura:new Date().toISOString().slice(0,10)}));
-offers=[...novas,...offers];save();render();apifyMsg('runStatus',novas.length+' ofertas importadas para o painel.',true)};
+offers=[...novas.map(normOffer),...offers];save();render();fillOfferSelects();buildNicho();apifyMsg('runStatus',novas.length+' ofertas importadas para o painel.',true)};
 
 
 function saveEvidence(id){let o=offers.find(x=>x.id==id);o.evidencia={anuncios_em:new Date().toISOString().slice(0,10),
@@ -369,14 +371,14 @@ let d=document.createElement('div');d.className='funnelStep';
 d.innerHTML='<span class="badge">'+new Date().toLocaleTimeString('pt-BR')+'</span><span><b>'+esc(tipo)+'</b> '+esc(msg)+'</span>';
 f.prepend(d);while(f.children.length>80)f.lastChild.remove();
 $('liveEvents').textContent=liveCount;refreshLive()}
-function refreshLive(){$('liveOffers').textContent=offers.length;
+function refreshLive(){$('liveOffers').textContent=(offers||[]).length;
 $('liveVisible').textContent=(window._visibleCount??offers.length);
-$('liveApify').textContent=(localStorage.getItem('apifyToken')||$('apifyStatus').textContent.includes('Conectado'))?'Conectado':'Não conectado';
+$('liveApify').textContent=((localStorage.getItem('apifyTokenLocal')||localStorage.getItem('apifyToken'))?'token salvo neste aparelho':$('apifyStatus').textContent.includes('Conectado'))?'Conectado':'Não conectado';
 $('liveRun').textContent=$('runStatus').textContent.slice(0,60)||'-'}
 setInterval(()=>{$('liveClock').textContent=new Date().toLocaleTimeString('pt-BR');refreshLive()},1000);
 $('clearFeed').onclick=()=>{$('liveFeed').innerHTML='';liveCount=0;$('liveEvents').textContent=0};
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(b&&b.textContent.trim())logEvent('Clique',b.textContent.trim().slice(0,60))},true);
-logEvent('Painel','carregado com '+offers.length+' ofertas');
+logEvent('Painel','carregado com '+(offers||[]).length+' ofertas');
 
 // ===== APIs gratuitas =====
 function apiDom(){let v=$('apiDomain').value.trim().replace(/^https?:\/\//,'').split('/')[0];
@@ -395,13 +397,13 @@ $('apiStatus').textContent=res.length+' páginas públicas de '+d;
 apiShow(res.map(x=>`<div class="funnelStep"><span class="badge">${classifyLink(x.page.url)}</span><span><a target="_blank" rel="noopener" href="${esc(x.page.url)}">${esc(x.page.url)}</a></span></div>`).join('')||'Nada público [PROVA PENDENTE]')}
 catch(e){$('apiStatus').textContent='Erro: '+e.message;toast('urlscan falhou',e.message)}};
 $('apiDns').onclick=async()=>{$('apiStatus').textContent='Consultando, aguarde...';apiShow('<p>Consultando...</p>');let d=apiDom();if(!d)return;
-try{let out=[];for(let t of['A','MX','TXT','NS']){let r=await fetch('https://cloudflare-dns.com/dns-query?name='+d+'&type='+t,{headers:{accept:'application/dns-json'}});
+try{let out=[];for(let t of['A','MX','TXT','NS']){let r=await fetch('https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(d)+'&type='+t,{headers:{accept:'application/dns-json'}});
 let j=await r.json();(j.Answer||[]).forEach(a=>out.push(t+': '+a.data))}
 $('apiStatus').textContent=out.length+' registros DNS';apiShow(out.map(x=>`<div class="funnelStep"><span>${esc(x)}</span></div>`).join(''))}
 catch(e){toast('DNS falhou',e.message)}};
 $('apiSpeed').onclick=async()=>{$('apiStatus').textContent='Consultando, aguarde...';apiShow('<p>Consultando...</p>');let d=apiDom();if(!d)return;$('apiStatus').textContent='Medindo PageSpeed...';
 try{let r=await fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url='+encodeURIComponent('https://'+d)+'&strategy=mobile');
-let j=await r.json();let score=Math.round((j.lighthouseResult.categories.performance.score||0)*100);
+let j=await r.json();if(!j.lighthouseResult)throw new Error((j.error&&j.error.message)||'PageSpeed sem resultado');let score=Math.round((j.lighthouseResult.categories.performance.score||0)*100);
 $('apiStatus').textContent='PageSpeed mobile de '+d+': '+score+'/100';apiShow('<p>Nota de desempenho mobile: <b>'+score+'/100</b></p>')}
 catch(e){$('apiStatus').textContent='Erro: '+e.message;toast('PageSpeed falhou',e.message)}};
 $('apiAdlib').onclick=()=>{let d=apiDom();if(d)window.open('https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q='+encodeURIComponent(d)+'&search_type=keyword_exact_phrase','_blank')};
@@ -421,7 +423,7 @@ if(!/^https?:\/\//i.test(u))u='https://'+u;$('viewUrl').value=u;$('embedFrame').
 logEvent('Visualizador',u)}
 function embedStage(path){let u=$('viewUrl').value.trim();if(!u){toast('URL vazia','Cole primeiro a URL base.');return}
 try{let x=new URL(/^https?:\/\//i.test(u)?u:'https://'+u);x.pathname=path||'/';$('viewUrl').value=x.href;embedView()}catch(e){toast('URL inválida',e.message)}}
-$('viewExternal').onclick=()=>{let u=$('viewUrl').value.trim();if(u)window.open(u,'_blank')};
+$('viewExternal').onclick=()=>{let u=$('viewUrl').value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;window.open(u,'_blank','noopener')};
 
 
 const ADS_ACTORS=['apify~facebook-ads-scraper','curious_coder~facebook-ads-library-scraper','automation-lab~facebook-ads-library','igolaizola~facebook-ad-library-scraper','jmlp~meta-ad-library-scraper','memo23~facebook-ads-library-scraper-cheerio'];
@@ -446,29 +448,29 @@ if(lastItems.length<10){logEvent('Mineração','frase exata rendeu pouco, amplia
 await runAdsActor($('mineNiche').value.trim(),$('mineCountry').value.trim()||'BR')}
 let byDomain={},advertisers=new Set();
 lastItems.forEach(it=>{let links=[...extractLinks(it)].filter(u=>!/facebook\.com|instagram\.com|meta\.com|fbcdn\.net|doubleclick\.net|google\.com|gstatic\.com/i.test(u));
-let dom=links.length?new URL(links[0]).origin:'sem domínio [PROVA PENDENTE]';
+let dom='sem domínio [PROVA PENDENTE]';try{if(links.length)dom=new URL(links[0]).origin}catch(e){}
 let adv=it.pageName||it.page_name||it.advertiser||'[PROVA PENDENTE]';advertisers.add(adv);
 let start=it.startDate||it.start_date||it.ad_delivery_start_time||null;
 let sd=start?(isNaN(+start)?new Date(start):new Date(+start>1e12?+start:+start*1000)):null;let days=sd&&!isNaN(sd)?Math.max(0,Math.round((Date.now()-sd)/864e5)):null;if(days>2000)days=null;
 let text=JSON.stringify(it);let pm=text.match(/R\$\s?(\d+[.,]?\d*)/);let priceNum=pm?parseFloat(pm[1].replace(',','.')):null;
-byDomain[dom]=byDomain[dom]||{dom,ads:0,days:null,adv,links:new Set(),priceNum,texts:{}};let adText=String(it.adText||it.ad_text||it.body||it.text||it.title||'').trim().slice(0,300);let tkey=adText.toLowerCase().replace(/\s+/g,' ');if(tkey)byDomain[dom].texts[tkey]=(byDomain[dom].texts[tkey]||0)+1;
+byDomain[dom]=byDomain[dom]||{dom,ads:0,days:null,adv,links:new Set(),priceNum,texts:{}};let adText=String(it.adText||it.ad_text||(it.snapshot&&it.snapshot.body&&it.snapshot.body.text)||it.body||it.text||it.title||'').trim().slice(0,300);let tkey=adText.toLowerCase().replace(/\s+/g,' ');if(tkey){byDomain[dom].texts[tkey]=byDomain[dom].texts[tkey]||{texto:adText,variantes:0};byDomain[dom].texts[tkey].variantes++}
 byDomain[dom].ads++;links.forEach(u=>byDomain[dom].links.add(u));
 if(days!=null)byDomain[dom].days=Math.max(byDomain[dom].days||0,days);
 if(priceNum&&!byDomain[dom].priceNum)byDomain[dom].priceNum=priceNum});
 let rows=Object.values(byDomain).map(g=>{let sc=scoreOffer(g.ads,g.days,advertisers.size,g.priceNum);return{...g,score:sc}})
 .sort((a,b)=>b.score.total-a.score.total);
-let added=0;rows.forEach(g=>{if(g.score.total<6||g.dom.startsWith('sem'))return;
-let variants=Object.entries(g.texts||{}).map(([t,c])=>({texto:t,variantes:c})).sort((a,b)=>b.variantes-a.variantes);
+let added=0,updated=0;rows.forEach(g=>{if(g.score.total<6||g.dom.startsWith('sem'))return;
+let variants=Object.values(g.texts||{}).sort((a,b)=>b.variantes-a.variantes);
 snapshotOffer(g.dom,g.ads,variants);
 let ex=offers.find(o=>o.nome.includes(g.dom));
-if(ex){ex.anuncios_ativos=g.ads;ex.dias_no_ar=g.days;ex.variantes=variants;return}
+if(ex){ex.anuncios_ativos=g.ads;ex.dias_no_ar=g.days;ex.variantes=variants;ex.nota=g.score.total;if(g.priceNum)ex.preco='R$'+g.priceNum;ex.evidencia=ex.evidencia||{};if(g.adv&&g.adv!='[PROVA PENDENTE]')ex.evidencia.anunciante=g.adv;ex.funil=[...g.links].slice(0,10).map(u=>[classifyLink(u),u]);updated++;return}
 offers.unshift({id:'minerada-'+Date.now()+'-'+added,nome:'Minerada: '+g.dom,nicho:$('mineNiche').value.trim(),
 nota:g.score.total,anuncios_ativos:g.ads,dias_no_ar:g.days,preco:g.priceNum?('R$'+g.priceNum):'[PROVA PENDENTE]',
 verdicto:'revisar prova',fonte:'Biblioteca de Anúncios via Apify '+new Date().toISOString().slice(0,10)+' termo "'+term+'"',
 decisao:'Rubrica: '+g.score.parts+'. Reposicionar 60-80% abaixo se validar. Evidência pendente.',
-variantes:variants,funil:[...g.links].slice(0,10).map(u=>classifyLink(u)+': '+u),criativo:{},mapa:[],evidencia:{anunciante:g.adv}});added++});
-save();render();fillOfferSelects();
-$('mineStatus').textContent=lastItems.length+' anúncios, '+rows.length+' domínios, '+advertisers.size+' anunciantes, '+added+' ofertas novas nota 6+ entraram como Revisar prova.';
+variantes:variants,funil:[...g.links].slice(0,10).map(u=>[classifyLink(u),u]),criativo:{},mapa:[],evidencia:{anunciante:g.adv}});added++});
+save();render();fillOfferSelects();buildNicho();renderMineradas(true);
+$('mineStatus').textContent=lastItems.length+' anúncios, '+rows.length+' domínios, '+advertisers.size+' anunciantes, '+added+' ofertas novas nota 6+ entraram como Revisar prova, '+updated+' atualizadas.';
 $('mineResults').innerHTML=rows.map(g=>`<div class="funnelStep"><span class="badge">Nota ${g.score.total}</span><span>${esc(g.dom)} · ${g.ads} anúncios · ${g.days??'[PROVA PENDENTE]'} dias · ${esc(g.adv)}<br>${esc(g.score.parts)}<br><button class="ghost" onclick="document.getElementById('viewUrl').value='${esc(g.dom)}';embedView();window.scrollTo(0,0)">Ver embutido</button> <button class="ghost" onclick="document.getElementById('funnelUrl').value='${esc(g.dom)}';document.getElementById('mapFunnel').click()">Mapear funil</button></span></div>`).join('');
 logEvent('Mineração',term+': '+added+' novas')}
 catch(e){$('mineStatus').textContent='Erro: '+e.message;toast('Erro na mineração',e.message)}};
@@ -487,14 +489,14 @@ function trendInfo(dom){let h=lsGet('mineradorHistorico',{})[dom];if(!h||!h.snap
 let now=Date.now(),last=h.snaps[h.snaps.length-1];
 let ref=d=>{let c=h.snaps.filter(x=>x.t<=now-d*864e5);return c.length?c[c.length-1]:h.snaps[0]};
 let d7=last.ads-ref(7).ads,d30=last.ads-ref(30).ads;
-let label=d7>=5?'▲ escalando':d7<=-5?'▼ caindo':'● estável';
+let label=h.snaps.length<2?'● sem histórico suficiente':d7>=5?'▲ escalando':d7<=-5?'▼ caindo':'● estável';
 return{label:label,d7:d7,d30:d30,first:new Date(h.firstSeen).toLocaleDateString('pt-BR'),last:new Date(h.lastSeen).toLocaleDateString('pt-BR'),snaps:h.snaps.length}}
-function toggleWatch(dom){let w=lsGet('mineradorWatchlist',[]);
-w=w.includes(dom)?w.filter(x=>x!==dom):[...w,dom];lsSet('mineradorWatchlist',w);renderMineradas()}
+function toggleWatch(dom){let w=lsGet('mineradorWatchlist',[]);let on=!w.includes(dom);
+w=on?[...w,dom]:w.filter(x=>x!==dom);lsSet('mineradorWatchlist',w);render();renderMineradas(true);toast(on?'Na watchlist':'Fora da watchlist',dom,true)}
 function domOf(o){let m=String(o.nome).match(/https?:\/\/[^\s]+/);return m?m[0]:o.nome}
 
-function renderMineradas(){let m=(offers||[]).filter(o=>String(o.id).startsWith('minerada-')||o.fonte&&o.fonte.includes('Biblioteca de Anúncios via Apify'));
-$('mineradasCount').textContent=m.length+' ofertas mineradas';
+let _minSig='';function renderMineradas(force){let m=(offers||[]).filter(o=>String(o.id).startsWith('minerada-')||o.fonte&&o.fonte.includes('Biblioteca de Anúncios via Apify'));
+let sig=m.map(o=>o.id+o.anuncios_ativos+o.nota).join('|')+lsGet('mineradorWatchlist',[]).join(',')+lsGet('mineradorAlertas',[]).length;if(!force&&sig==_minSig&&$('mineradasList').innerHTML)return;_minSig=sig;$('mineradasCount').textContent=m.length+' ofertas mineradas';
 let alerts=lsGet('mineradorAlertas',[]);let wa=$('watchAlerts');
 if(wa)wa.innerHTML=alerts.length?'<h3>Alertas da watchlist</h3>'+alerts.slice(0,5).map(a=>`<div class="funnelStep"><span class="badge">ALERTA</span><span>${esc(a.dom)} · ${esc(a.msg)} · ${new Date(a.t).toLocaleString('pt-BR')}</span></div>`).join(''):'';
 $('mineradasList').innerHTML=m.length?m.map(o=>`<article><span class="badge">Nota ${o.nota}</span> <span class="badge">${seal(o)[0]}</span>
@@ -504,11 +506,11 @@ return `<p>${tr?`<span class="badge">${tr.label}</span> 7d: ${tr.d7>=0?'+':''}${
 ${vars.length?`<p><span class="badge">${vars.length} criativo(s) · ${totVar} variante(s)</span></p>`+vars.slice(0,3).map(v=>`<div class="funnelStep"><span>${v.variantes}x</span><span>${esc(v.texto.slice(0,160))}</span></div>`).join(''):''}
 <button class="ghost" onclick="toggleWatch('${esc(dom)}')">${w?'★ Na watchlist (remover)':'☆ Vigiar na watchlist'}</button>`})()}<p>${esc(o.nicho)} · ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios · ${o.dias_no_ar??'[PROVA PENDENTE]'} dias · ${esc(o.preco)}</p>
 <p>${esc(o.decisao||'')}</p><p>Fonte: ${esc(o.fonte||'[PROVA PENDENTE]')}</p>
-${(o.funil||[]).map(f=>{let u=(f.match(/https?:\/\/\S+/)||[])[0];return u?`<div class="funnelStep"><span>${esc(f.split(':')[0])}</span><span><a target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a> <button class="ghost" onclick="showTab('funnel');document.getElementById('viewUrl').value='${esc(u)}';embedView()">Ver embutido</button></span></div>`:''}).join('')}
+${(o.funil||[]).map(f=>{let fs=Array.isArray(f)?f[0]+': '+f[1]:String(f);let u=(fs.match(/https?:\/\/\S+/)||[])[0];return u?`<div class="funnelStep"><span>${esc(Array.isArray(f)?f[0]:fs.split(':')[0])}</span><span><a target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a> <button class="ghost" onclick="showTab('funnel');document.getElementById('viewUrl').value='${esc(u)}';embedView()">Ver embutido</button></span></div>`:''}).join('')}
 <p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(adLibraryTerm(o))}&search_type=keyword_exact_phrase">Ver anúncios na Biblioteca</a></p>
 <button onclick="detail('${esc(o.id)}')">Oferta completa</button></article>`).join('')
 :'<p>Nenhuma oferta minerada ainda. Clique em Minerar ofertas agora e as nota 6+ aparecem aqui ao vivo.</p>'}
-setInterval(renderMineradas,3000);renderMineradas();
+setInterval(()=>{if($('tab-mineradas').style.display!='none')renderMineradas()},3000);renderMineradas(true);
 
 $('mineNow').onclick=async()=>{$('minePrice').value=$('minePrice2').value;$('mineNiche').value=$('mineNiche2').value;
 $('mineNow').disabled=true;$('mineradasStatus').textContent='Minerando na Biblioteca de Anúncios pela Apify...';
@@ -522,8 +524,8 @@ logEvent('Nicho selecionado',ni+' '+pr)};
 
 $('saveTokenMineradas').onclick=()=>{let t=$('tokenMineradas').value.trim();
 if(!t){toast('Token vazio','Cole o token primeiro.');return}
-localStorage.setItem('apifyToken',t);$('tokenApify').value=t;
+localStorage.setItem('apifyToken',t);localStorage.setItem('apifyTokenLocal',t);$('tokenMineradas').value='';
 $('mineradasStatus').textContent='Token salvo neste aparelho. Agora clique em Minerar ofertas agora.';
 toast('Token salvo','Neste aparelho, mascarado.',true)};
-if(localStorage.getItem('apifyToken'))$('mineradasStatus').textContent='Token já salvo neste aparelho.';
+if(localStorage.getItem('apifyTokenLocal')||localStorage.getItem('apifyToken'))$('mineradasStatus').textContent='Token já salvo neste aparelho.';
 </script></body></html>
