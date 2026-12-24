@@ -83,7 +83,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <button class="ghost" id="saveTokenMineradas">Salvar token neste aparelho</button>
 <p><a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Abrir Apify para criar ou ver token</a></p>
 <button id="mineNow">Minerar ofertas agora</button>
-<p id="mineradasStatus"></p><p id="mineradasCount"></p><div id="mineradasList"></div></section>
+<p id="mineradasStatus"></p><p id="mineradasCount"></p><div id="watchAlerts"></div><div id="mineradasList"></div></section>
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
 <section class="card"><h3>Apify via MCP</h3><p>Conector no Lovable: Connectors → Add custom → MCP server → OAuth.</p><code>https://mcp.apify.com</code><button data-copy="https://mcp.apify.com">Copiar URL</button>
 <button id="testApify">Testar conexão Apify</button><p id="apifyStatus">Token necessário: Apify Console → Settings → API & Integrations.</p>
@@ -185,7 +185,11 @@ function filtered(){let q=$('q').value.toLowerCase();return offers.filter(o=>
 ).sort((a,b)=>({oportunidade:opp(b)-opp(a),nota:b.nota-a.nota,ads:(b.anuncios_ativos||0)-(a.anuncios_ativos||0),dias:(b.dias_no_ar||0)-(a.dias_no_ar||0),preco:(price(a)??9999)-(price(b)??9999)}[$('ordem').value]))}
 function render(){let f=filtered();$('notaVal').textContent=$('nota').value;
 $('metrics').innerHTML=[['Visíveis',f.length+'/'+offers.length],['Nota média',f.length?(f.reduce((s,o)=>s+o.nota,0)/f.length).toFixed(1):0],['Anúncios somados',f.reduce((s,o)=>s+(o.anuncios_ativos||0),0)],['Maior tempo',Math.max(0,...f.map(o=>o.dias_no_ar||0))+'d']].map(x=>`<div class="card metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
-$('offers').innerHTML=f.map(o=>{let s=seal(o);return `<article class="card offer" onclick="detail('${esc(o.id)}')"><span class="badge ${s[1]}">${s[0]}</span><span class="badge">Nota ${o.nota}</span><span class="badge">Oportunidade ${opp(o)}</span><h3>${esc(o.nome)}</h3><p>${esc(o.nicho)} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${esc(o.preco)} • ${esc(o.verdicto)}</p><p>${esc(o.decisao)}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare('${esc(o.id)}',this.checked)"> comparar</label> <button class="ghost" onclick="event.stopPropagation();delOffer('${esc(o.id)}')">Excluir</button></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>';drawChart(f)}
+$('offers').innerHTML=f.map(o=>{let s=seal(o);return `<article class="card offer" onclick="detail('${esc(o.id)}')"><span class="badge ${s[1]}">${s[0]}</span><span class="badge">Nota ${o.nota}</span><span class="badge">Oportunidade ${opp(o)}</span><h3>${esc(o.nome)}</h3>${(()=>{let dom=domOf(o),tr=trendInfo(dom),w=lsGet('mineradorWatchlist',[]).includes(dom);
+let vars=(o.variantes||[]);let totVar=vars.reduce((a,v)=>a+v.variantes,0);
+return `<p>${tr?`<span class="badge">${tr.label}</span> 7d: ${tr.d7>=0?'+':''}${tr.d7} · 30d: ${tr.d30>=0?'+':''}${tr.d30} anúncios · visto de ${tr.first} a ${tr.last} (${tr.snaps} snapshots)`:'<span class="badge">● estável</span> histórico começa na próxima mineração'}</p>
+${vars.length?`<p><span class="badge">${vars.length} criativo(s) · ${totVar} variante(s)</span></p>`+vars.slice(0,3).map(v=>`<div class="funnelStep"><span>${v.variantes}x</span><span>${esc(v.texto.slice(0,160))}</span></div>`).join(''):''}
+<button class="ghost" onclick="toggleWatch('${esc(dom)}')">${w?'★ Na watchlist (remover)':'☆ Vigiar na watchlist'}</button>`})()}<p>${esc(o.nicho)} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${esc(o.preco)} • ${esc(o.verdicto)}</p><p>${esc(o.decisao)}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare('${esc(o.id)}',this.checked)"> comparar</label> <button class="ghost" onclick="event.stopPropagation();delOffer('${esc(o.id)}')">Excluir</button></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>';drawChart(f)}
 function drawChart(f){let c=$('chart');if(!c)return;let x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
 if(!f.length){x.fillStyle='#9fb0c3';x.font='16px system-ui';x.fillText('Sem dados nos filtros atuais.',18,40);$('chartLegend').textContent='';return}
 let top=[...f].sort((a,b)=>opp(b)-opp(a)).slice(0,10),max=Math.max(...top.map(opp),1),bw=Math.min(90,c.width/Math.max(top.length,1));
@@ -447,29 +451,58 @@ let adv=it.pageName||it.page_name||it.advertiser||'[PROVA PENDENTE]';advertisers
 let start=it.startDate||it.start_date||it.ad_delivery_start_time||null;
 let sd=start?(isNaN(+start)?new Date(start):new Date(+start>1e12?+start:+start*1000)):null;let days=sd&&!isNaN(sd)?Math.max(0,Math.round((Date.now()-sd)/864e5)):null;if(days>2000)days=null;
 let text=JSON.stringify(it);let pm=text.match(/R\$\s?(\d+[.,]?\d*)/);let priceNum=pm?parseFloat(pm[1].replace(',','.')):null;
-byDomain[dom]=byDomain[dom]||{dom,ads:0,days:null,adv,links:new Set(),priceNum};
+byDomain[dom]=byDomain[dom]||{dom,ads:0,days:null,adv,links:new Set(),priceNum,texts:{}};let adText=String(it.adText||it.ad_text||it.body||it.text||it.title||'').trim().slice(0,300);let tkey=adText.toLowerCase().replace(/\s+/g,' ');if(tkey)byDomain[dom].texts[tkey]=(byDomain[dom].texts[tkey]||0)+1;
 byDomain[dom].ads++;links.forEach(u=>byDomain[dom].links.add(u));
 if(days!=null)byDomain[dom].days=Math.max(byDomain[dom].days||0,days);
 if(priceNum&&!byDomain[dom].priceNum)byDomain[dom].priceNum=priceNum});
 let rows=Object.values(byDomain).map(g=>{let sc=scoreOffer(g.ads,g.days,advertisers.size,g.priceNum);return{...g,score:sc}})
 .sort((a,b)=>b.score.total-a.score.total);
 let added=0;rows.forEach(g=>{if(g.score.total<6||g.dom.startsWith('sem'))return;
-if(offers.some(o=>o.nome.includes(g.dom)))return;
+let variants=Object.entries(g.texts||{}).map(([t,c])=>({texto:t,variantes:c})).sort((a,b)=>b.variantes-a.variantes);
+snapshotOffer(g.dom,g.ads,variants);
+let ex=offers.find(o=>o.nome.includes(g.dom));
+if(ex){ex.anuncios_ativos=g.ads;ex.dias_no_ar=g.days;ex.variantes=variants;return}
 offers.unshift({id:'minerada-'+Date.now()+'-'+added,nome:'Minerada: '+g.dom,nicho:$('mineNiche').value.trim(),
 nota:g.score.total,anuncios_ativos:g.ads,dias_no_ar:g.days,preco:g.priceNum?('R$'+g.priceNum):'[PROVA PENDENTE]',
 verdicto:'revisar prova',fonte:'Biblioteca de Anúncios via Apify '+new Date().toISOString().slice(0,10)+' termo "'+term+'"',
 decisao:'Rubrica: '+g.score.parts+'. Reposicionar 60-80% abaixo se validar. Evidência pendente.',
-funil:[...g.links].slice(0,10).map(u=>classifyLink(u)+': '+u),criativo:{},mapa:[],evidencia:{anunciante:g.adv}});added++});
+variantes:variants,funil:[...g.links].slice(0,10).map(u=>classifyLink(u)+': '+u),criativo:{},mapa:[],evidencia:{anunciante:g.adv}});added++});
 save();render();fillOfferSelects();
 $('mineStatus').textContent=lastItems.length+' anúncios, '+rows.length+' domínios, '+advertisers.size+' anunciantes, '+added+' ofertas novas nota 6+ entraram como Revisar prova.';
 $('mineResults').innerHTML=rows.map(g=>`<div class="funnelStep"><span class="badge">Nota ${g.score.total}</span><span>${esc(g.dom)} · ${g.ads} anúncios · ${g.days??'[PROVA PENDENTE]'} dias · ${esc(g.adv)}<br>${esc(g.score.parts)}<br><button class="ghost" onclick="document.getElementById('viewUrl').value='${esc(g.dom)}';embedView();window.scrollTo(0,0)">Ver embutido</button> <button class="ghost" onclick="document.getElementById('funnelUrl').value='${esc(g.dom)}';document.getElementById('mapFunnel').click()">Mapear funil</button></span></div>`).join('');
 logEvent('Mineração',term+': '+added+' novas')}
 catch(e){$('mineStatus').textContent='Erro: '+e.message;toast('Erro na mineração',e.message)}};
 
+
+function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}catch(e){return d}}
+function lsSet(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function snapshotOffer(dom,ads,variants){let h=lsGet('mineradorHistorico',{});let now=Date.now();
+h[dom]=h[dom]||{firstSeen:now,snaps:[]};h[dom].lastSeen=now;
+h[dom].snaps.push({t:now,ads:ads,criativos:(variants||[]).length});h[dom].snaps=h[dom].snaps.slice(-90);lsSet('mineradorHistorico',h);
+let w=lsGet('mineradorWatchlist',[]);if(w.includes(dom)){let prev=h[dom].snaps[h[dom].snaps.length-2];
+if(prev&&(ads-prev.ads>=5||(variants||[]).length>prev.criativos)){let a=lsGet('mineradorAlertas',[]);
+a.unshift({t:now,dom:dom,msg:(ads-prev.ads>=5?'salto de anúncios: '+prev.ads+' → '+ads:'novo criativo detectado')});
+lsSet('mineradorAlertas',a.slice(0,30));toast('Alerta watchlist',dom+': '+a[0].msg,true)}}}
+function trendInfo(dom){let h=lsGet('mineradorHistorico',{})[dom];if(!h||!h.snaps.length)return null;
+let now=Date.now(),last=h.snaps[h.snaps.length-1];
+let ref=d=>{let c=h.snaps.filter(x=>x.t<=now-d*864e5);return c.length?c[c.length-1]:h.snaps[0]};
+let d7=last.ads-ref(7).ads,d30=last.ads-ref(30).ads;
+let label=d7>=5?'▲ escalando':d7<=-5?'▼ caindo':'● estável';
+return{label:label,d7:d7,d30:d30,first:new Date(h.firstSeen).toLocaleDateString('pt-BR'),last:new Date(h.lastSeen).toLocaleDateString('pt-BR'),snaps:h.snaps.length}}
+function toggleWatch(dom){let w=lsGet('mineradorWatchlist',[]);
+w=w.includes(dom)?w.filter(x=>x!==dom):[...w,dom];lsSet('mineradorWatchlist',w);renderMineradas()}
+function domOf(o){let m=String(o.nome).match(/https?:\/\/[^\s]+/);return m?m[0]:o.nome}
+
 function renderMineradas(){let m=(offers||[]).filter(o=>String(o.id).startsWith('minerada-')||o.fonte&&o.fonte.includes('Biblioteca de Anúncios via Apify'));
 $('mineradasCount').textContent=m.length+' ofertas mineradas';
+let alerts=lsGet('mineradorAlertas',[]);let wa=$('watchAlerts');
+if(wa)wa.innerHTML=alerts.length?'<h3>Alertas da watchlist</h3>'+alerts.slice(0,5).map(a=>`<div class="funnelStep"><span class="badge">ALERTA</span><span>${esc(a.dom)} · ${esc(a.msg)} · ${new Date(a.t).toLocaleString('pt-BR')}</span></div>`).join(''):'';
 $('mineradasList').innerHTML=m.length?m.map(o=>`<article><span class="badge">Nota ${o.nota}</span> <span class="badge">${seal(o)[0]}</span>
-<h3>${esc(o.nome)}</h3><p>${esc(o.nicho)} · ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios · ${o.dias_no_ar??'[PROVA PENDENTE]'} dias · ${esc(o.preco)}</p>
+<h3>${esc(o.nome)}</h3>${(()=>{let dom=domOf(o),tr=trendInfo(dom),w=lsGet('mineradorWatchlist',[]).includes(dom);
+let vars=(o.variantes||[]);let totVar=vars.reduce((a,v)=>a+v.variantes,0);
+return `<p>${tr?`<span class="badge">${tr.label}</span> 7d: ${tr.d7>=0?'+':''}${tr.d7} · 30d: ${tr.d30>=0?'+':''}${tr.d30} anúncios · visto de ${tr.first} a ${tr.last} (${tr.snaps} snapshots)`:'<span class="badge">● estável</span> histórico começa na próxima mineração'}</p>
+${vars.length?`<p><span class="badge">${vars.length} criativo(s) · ${totVar} variante(s)</span></p>`+vars.slice(0,3).map(v=>`<div class="funnelStep"><span>${v.variantes}x</span><span>${esc(v.texto.slice(0,160))}</span></div>`).join(''):''}
+<button class="ghost" onclick="toggleWatch('${esc(dom)}')">${w?'★ Na watchlist (remover)':'☆ Vigiar na watchlist'}</button>`})()}<p>${esc(o.nicho)} · ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios · ${o.dias_no_ar??'[PROVA PENDENTE]'} dias · ${esc(o.preco)}</p>
 <p>${esc(o.decisao||'')}</p><p>Fonte: ${esc(o.fonte||'[PROVA PENDENTE]')}</p>
 ${(o.funil||[]).map(f=>{let u=(f.match(/https?:\/\/\S+/)||[])[0];return u?`<div class="funnelStep"><span>${esc(f.split(':')[0])}</span><span><a target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a> <button class="ghost" onclick="showTab('funnel');document.getElementById('viewUrl').value='${esc(u)}';embedView()">Ver embutido</button></span></div>`:''}).join('')}
 <p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(adLibraryTerm(o))}&search_type=keyword_exact_phrase">Ver anúncios na Biblioteca</a></p>
