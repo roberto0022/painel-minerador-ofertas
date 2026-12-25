@@ -90,6 +90,9 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <label>URL pública do backend (sem / no final)</label><input id="backendUrl" placeholder="https://api.seudominio.com">
 <label>Chave de acesso do painel (PANEL_API_KEY)</label><input id="backendAccessKey" type="password" autocomplete="off" placeholder="chave definida no servidor; não é o token Apify">
 <button class="ghost" id="saveBackendUrl">Salvar endereço do backend</button>
+<button class="ghost" id="downloadServerOffers">Baixar ofertas do servidor</button>
+<button id="uploadServerOffers">Enviar ofertas para o servidor</button>
+<p id="serverSyncStatus">Base local do navegador. Sincronização com servidor ainda não executada.</p>
 <button id="testApify">Testar backend e conexão Apify</button><p id="apifyStatus">Configure e teste o backend antes de minerar.</p>
 <p><a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Abrir painel Apify</a></p>
 <p><b>Scraping gratuito com Playwright:</b> plano Free da Apify inclui US$ 5/mês de uso. Actors oficiais sem taxa de desenvolvedor, você paga só o uso dentro do crédito grátis:</p>
@@ -185,7 +188,7 @@ function price(o){let m=String(o.preco||'').match(/R\$\s?([\d.,]+)/);if(!m)retur
 function opp(o){return Math.round((o.nota*6)+Math.min(25,(o.dias_no_ar||0)/12)+Math.min(15,(o.anuncios_ativos||0)/30))}
 function evidence(o){let e=o.evidencia||{};let items=[['Anúncios conferidos na Biblioteca',!!e.anuncios_em],['Anunciante identificado',!!e.anunciante&&!String(e.anunciante).includes('[PROVA PENDENTE]')],['Preço visto na página',!!e.preco_visto],['Funil aberto e visto',!!e.funil_visto],['Fonte registrada',!!e.fonte_url]];return{items,ok:items.filter(i=>i[1]).length,total:items.length}}
 function seal(o){if(o.nota_pendente)return['Nota pendente','mid'];if(o.nota<6)return['Descartar','bad'];let ev=evidence(o);if(ev.ok<ev.total)return['Revisar prova','mid'];if(o.nota>=8&&(o.dias_no_ar||0)>=60)return['Validada','ok'];return['Promissora','mid']}
-function save(){localStorage.setItem('mineradorOffers',JSON.stringify(offers))}
+function save(){localStorage.setItem('mineradorOffers',JSON.stringify(offers));scheduleServerSync()}
 function filtered(){let q=$('q').value.toLowerCase();return offers.filter(o=>
 (!q||JSON.stringify(o).toLowerCase().includes(q))&&(!$('nicho').value||o.nicho==$('nicho').value)&&
 (!$('veredito').value||String(o.verdicto||'').toLowerCase().includes($('veredito').value.toLowerCase()))&&
@@ -333,15 +336,22 @@ document.getElementById('runStatus').textContent=id+' pronto. Troque a URL, salv
 let currentRun=null,lastItems=[];
 function backendBase(){let v=($('backendUrl')?.value||localStorage.getItem('mineradorBackendUrl')||window.MINERADOR_API_URL||'').trim();return v.replace(/\/$/,'')}
 function backendConfigured(){return !!backendBase()}
-async function apify(path,opts={}){let method=(opts.method||'GET').toUpperCase(),body=null;
-if(opts.body){try{body=JSON.parse(opts.body)}catch{throw new Error('Corpo da solicitação inválido.')}}
-let url=(backendBase()||'')+'/api/apify/proxy';
-let accessKey=$('backendAccessKey').value.trim();if(!accessKey)throw new Error('Informe a chave de acesso do painel definida em PANEL_API_KEY no servidor.');
-let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Panel-Key':accessKey},body:JSON.stringify({path,method,body})})}
+async function backendRequest(path,method='GET',body=null){let accessKey=$('backendAccessKey').value.trim();if(!accessKey)throw new Error('Informe a chave de acesso do painel definida em PANEL_API_KEY no servidor.');
+let r;try{r=await fetch((backendBase()||'')+path,{method,headers:{'Content-Type':'application/json','X-Panel-Key':accessKey},body:body==null?undefined:JSON.stringify(body)})}
 catch(e){throw new Error('Não foi possível acessar o backend. Confira URL, HTTPS, CORS e se o serviço está ativo: '+e.message)}
 let data;try{data=await r.json()}catch{data=null}
 if(!r.ok)throw new Error('Backend HTTP '+r.status+': '+((data&&data.detail)||'erro sem detalhe'));
 return data}
+async function apify(path,opts={}){let method=(opts.method||'GET').toUpperCase(),body=null;
+if(opts.body){try{body=JSON.parse(opts.body)}catch{throw new Error('Corpo da solicitação inválido.')}}
+return backendRequest('/api/apify/proxy','POST',{path,method,body})}
+let serverSyncTimer=null;
+function scheduleServerSync(){if(!backendConfigured()||!$('backendAccessKey')?.value.trim())return;clearTimeout(serverSyncTimer);
+serverSyncTimer=setTimeout(async()=>{try{let d=await backendRequest('/api/offers','PUT',{offers});$('serverSyncStatus').textContent='Sincronizado com o servidor: '+d.count+' ofertas · '+d.updated_at}catch(e){$('serverSyncStatus').textContent='Alterações salvas localmente; sincronização pendente: '+e.message}},1200)}
+$('downloadServerOffers').onclick=async()=>{if(!await askConfirm('Baixar base do servidor','Isso substituirá as ofertas locais pelas ofertas armazenadas no servidor.'))return;
+try{let d=await backendRequest('/api/offers');if(!Array.isArray(d.offers))throw new Error('Resposta do servidor inválida.');offers=d.offers.map(normOffer);cmp=[];localStorage.setItem('mineradorOffers',JSON.stringify(offers));render();fillOfferSelects();buildNicho();renderMineradas(true);$('serverSyncStatus').textContent='Base baixada: '+offers.length+' ofertas · '+(d.updated_at||'servidor vazio');toast('Base carregada','Ofertas do servidor substituíram a base local.',true)}catch(e){$('serverSyncStatus').textContent=e.message;toast('Falha ao baixar base',e.message)}};
+$('uploadServerOffers').onclick=async()=>{if(!await askConfirm('Enviar base ao servidor','Isso substituirá a base central pelas '+offers.length+' ofertas atualmente locais.'))return;
+try{let d=await backendRequest('/api/offers','PUT',{offers});$('serverSyncStatus').textContent='Base enviada: '+d.count+' ofertas · '+d.updated_at;toast('Sincronização concluída',d.count+' ofertas enviadas ao servidor.',true)}catch(e){$('serverSyncStatus').textContent=e.message;toast('Falha ao enviar base',e.message)}};
 $('backendUrl').value=localStorage.getItem('mineradorBackendUrl')||window.MINERADOR_API_URL||'';
 $('saveBackendUrl').onclick=()=>{let v=$('backendUrl').value.trim().replace(/\/$/,'');if(v&&!/^https:\/\//i.test(v)&&!/^http:\/\/localhost(?::\d+)?$/i.test(v)){toast('URL inválida','Use HTTPS para o backend público.');return}localStorage.setItem('mineradorBackendUrl',v);$('backendUrl').value=v;toast('Backend salvo',v||'Será usado o mesmo domínio do painel.',true)};
 
