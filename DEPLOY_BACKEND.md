@@ -19,6 +19,7 @@ nano .env
 
 Preencha:
 - `APIFY_TOKEN`: token secreto da Apify.
+- `PANEL_API_KEY`: gere uma chave de acesso longa e aleatória com `openssl rand -hex 32`. Essa chave protege o endpoint do backend contra uso público não autorizado.
 - `CORS_ORIGINS`: origem exata do painel publicado, por exemplo `https://oferta-funnel-radar.lovable.app`.
 - Mantenha os demais valores padrão inicialmente.
 
@@ -70,8 +71,9 @@ Depois de habilitar o site e validar a configuração, recarregue o Nginx.
 
 1. Abra a aba **Conexões MCP**.
 2. Em **Backend seguro + Apify**, informe `https://api.seudominio.com`.
-3. Clique em **Salvar endereço do backend**.
-4. Clique em **Testar backend e conexão Apify**.
+3. Cole no campo **Chave de acesso do painel** o mesmo valor configurado em `PANEL_API_KEY` no `.env` do servidor. Essa chave é diferente do token Apify e não fica salva no navegador.
+4. Clique em **Salvar endereço do backend**.
+5. Clique em **Testar backend e conexão Apify**.
 5. Só comece a minerar quando o painel indicar que backend e Apify estão conectados.
 
 Se o frontend e o backend estiverem no mesmo domínio, deixe a URL vazia e configure o proxy reverso para encaminhar `/api/` ao serviço.
@@ -89,7 +91,7 @@ Os testes verificam a lista de endpoints permitidos e rejeitam caminhos arbitrá
 ## Segurança e limitações
 
 - O token nunca deve ser colocado em campos do navegador ou no código-fonte.
-- O backend aceita somente rotas Apify pré-definidas e limita requisições por IP.
+- O backend exige `PANEL_API_KEY`, aceita somente rotas Apify pré-definidas e limita requisições por IP.
 - Configure CORS com a origem exata do painel.
 - Use HTTPS e mantenha o sistema operacional, Docker e dependências atualizados.
 - O limitador atual é em memória por processo; se executar múltiplas réplicas, use um limitador compartilhado (por exemplo Redis).
