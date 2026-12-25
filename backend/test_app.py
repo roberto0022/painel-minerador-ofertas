@@ -6,9 +6,9 @@ from app import validate_apify_path
     ("/users/me", "GET"),
     ("/store?search=facebook&limit=10", "GET"),
     ("/acts/apify~playwright-scraper/runs", "POST"),
-    ("/actor-runs/abc123", "GET"),
-    ("/actor-runs/abc123/abort", "POST"),
-    ("/datasets/abc123/items?clean=true&limit=100", "GET"),
+    ("/actor-runs/abc_123", "GET"),
+    ("/actor-runs/abc_123/abort", "POST"),
+    ("/datasets/abc_123/items?clean=true&limit=100", "GET"),
 ])
 def test_allowed_routes(path, method):
     assert validate_apify_path(path, method) == path
