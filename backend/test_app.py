@@ -25,3 +25,21 @@ def test_allowed_routes(path, method):
 def test_rejects_unsafe_routes(path, method):
     with pytest.raises(ValueError):
         validate_apify_path(path, method)
+
+from fastapi.testclient import TestClient
+import app as app_module
+
+
+def test_proxy_rejects_missing_or_wrong_panel_key(monkeypatch):
+    monkeypatch.setattr(app_module, "PANEL_API_KEY", "unit-test-secret")
+    monkeypatch.setattr(app_module, "APIFY_TOKEN", "unit-test-apify-token")
+    client = TestClient(app_module.app)
+
+    missing = client.post("/api/apify/proxy", json={"path": "/users/me"})
+    wrong = client.post(
+        "/api/apify/proxy",
+        headers={"X-Panel-Key": "wrong"},
+        json={"path": "/users/me"},
+    )
+    assert missing.status_code == 401
+    assert wrong.status_code == 401
