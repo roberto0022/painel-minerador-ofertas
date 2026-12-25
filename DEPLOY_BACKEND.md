@@ -85,9 +85,11 @@ Se o frontend e o backend estiverem no mesmo domínio, deixe a URL vazia e confi
 cd backend
 python -m pip install -r requirements.txt
 pytest -q
+cd ..
+python scripts/check_frontend.py
 ```
 
-Os testes verificam a lista de endpoints permitidos, rejeitam caminhos arbitrários, exigem a chave do painel e testam gravação/leitura do SQLite. A verificação do frontend usa Node para validar a sintaxe JavaScript e impedir atributos de eventos inline. Faça também um teste real de conexão pelo painel após publicar o serviço.
+Os testes verificam a lista de endpoints permitidos, rejeitam caminhos arbitrários, exigem a chave do painel e testam gravação/leitura do SQLite e do estado de monitoramento. A verificação do frontend usa Node para validar a sintaxe JavaScript e impedir atributos de eventos inline. Faça também um teste real de conexão pelo painel após publicar o serviço.
 
 ## Segurança e limitações
 
