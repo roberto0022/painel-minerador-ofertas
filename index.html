@@ -88,6 +88,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
 <section class="card"><h3>Backend seguro + Apify</h3><p>O painel chama um backend próprio. O token Apify fica exclusivamente na variável de ambiente APIFY_TOKEN do servidor.</p>
 <label>URL pública do backend (sem / no final)</label><input id="backendUrl" placeholder="https://api.seudominio.com">
+<label>Chave de acesso do painel (PANEL_API_KEY)</label><input id="backendAccessKey" type="password" autocomplete="off" placeholder="chave definida no servidor; não é o token Apify">
 <button class="ghost" id="saveBackendUrl">Salvar endereço do backend</button>
 <button id="testApify">Testar backend e conexão Apify</button><p id="apifyStatus">Configure e teste o backend antes de minerar.</p>
 <p><a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Abrir painel Apify</a></p>
@@ -334,7 +335,8 @@ function backendConfigured(){return !!backendBase()}
 async function apify(path,opts={}){let method=(opts.method||'GET').toUpperCase(),body=null;
 if(opts.body){try{body=JSON.parse(opts.body)}catch{throw new Error('Corpo da solicitação inválido.')}}
 let url=(backendBase()||'')+'/api/apify/proxy';
-let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path,method,body})})}
+let accessKey=$('backendAccessKey').value.trim();if(!accessKey)throw new Error('Informe a chave de acesso do painel definida em PANEL_API_KEY no servidor.');
+let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Panel-Key':accessKey},body:JSON.stringify({path,method,body})})}
 catch(e){throw new Error('Não foi possível acessar o backend. Confira URL, HTTPS, CORS e se o serviço está ativo: '+e.message)}
 let data;try{data=await r.json()}catch{data=null}
 if(!r.ok)throw new Error('Backend HTTP '+r.status+': '+((data&&data.detail)||'erro sem detalhe'));
@@ -343,7 +345,7 @@ $('backendUrl').value=localStorage.getItem('mineradorBackendUrl')||window.MINERA
 $('saveBackendUrl').onclick=()=>{let v=$('backendUrl').value.trim().replace(/\/$/,'');if(v&&!/^https:\/\//i.test(v)&&!/^http:\/\/localhost(?::\d+)?$/i.test(v)){toast('URL inválida','Use HTTPS para o backend público.');return}localStorage.setItem('mineradorBackendUrl',v);$('backendUrl').value=v;toast('Backend salvo',v||'Será usado o mesmo domínio do painel.',true)};
 
 function apifyMsg(el,msg,ok){$(el).textContent=msg;$(el).style.color=ok?'#7ee2a0':'#ffb3b3'}
-$('testApify').onclick=async()=>{try{let h=await fetch((backendBase()||'')+'/api/health');let health=await h.json();if(!h.ok||!health.ok)throw new Error('Backend indisponível.');if(!health.apify_configured)throw new Error('Backend online, mas APIFY_TOKEN não está configurado no servidor.');let d=await apify('/users/me');let u=d.data||d;$('stApify').value='Conectado';localStorage.setItem('stApify','Conectado');$('mineradasBackendStatus').textContent='Backend e Apify conectados.';apifyMsg('apifyStatus','Backend online · Apify conectada: '+(u.username||u.email||u.id||'conta confirmada'),true)}catch(e){$('mineradasBackendStatus').textContent=e.message;apifyMsg('apifyStatus',e.message,false)}};
+$('testApify').onclick=async()=>{try{let h=await fetch((backendBase()||'')+'/api/health');let health=await h.json();if(!h.ok||!health.ok)throw new Error('Backend indisponível.');if(!health.panel_key_configured)throw new Error('Backend online, mas PANEL_API_KEY não está configurada no servidor.');if(!health.apify_configured)throw new Error('Backend online, mas APIFY_TOKEN não está configurado no servidor.');let d=await apify('/users/me');let u=d.data||d;$('stApify').value='Conectado';localStorage.setItem('stApify','Conectado');$('mineradasBackendStatus').textContent='Backend e Apify conectados.';apifyMsg('apifyStatus','Backend online · Apify conectada: '+(u.username||u.email||u.id||'conta confirmada'),true)}catch(e){$('mineradasBackendStatus').textContent=e.message;apifyMsg('apifyStatus',e.message,false)}};
 $('searchActors').onclick=async()=>{try{let q=encodeURIComponent($('actorSearch').value);let d=await apify('/store?search='+q+'&limit=10');
 let items=(d.data&&d.data.items)||d.items||[];$('actorResults').innerHTML=items.map(a=>{let id=(a.username||'')+'~'+(a.name||'');
 return `<p><button class="ghost" data-action="presetActor" data-value="${esc(id)}">${esc(id)}</button> ${esc(a.title||'')}</p>`}).join('')||'<p>Nenhum Actor encontrado.</p>'}
