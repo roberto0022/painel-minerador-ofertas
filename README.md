@@ -35,7 +35,7 @@ Anúncio ativo é sinal de investimento, não prova de lucro. O que não foi vis
 
 ## Conector Apify com backend seguro
 
-O painel não solicita nem guarda o token Apify no navegador. As chamadas passam pelo backend FastAPI, que lê `APIFY_TOKEN` de uma variável de ambiente no servidor e permite somente os endpoints necessários da Apify. A aba **Conexões MCP** recebe a URL pública do backend e testa a saúde do serviço e a autenticação Apify.
+O painel não solicita nem guarda o token Apify no navegador. As chamadas passam pelo backend FastAPI, que lê `APIFY_TOKEN` de uma variável de ambiente no servidor e permite somente os endpoints necessários da Apify. A aba **Conexões MCP** recebe a URL pública do backend e a chave `PANEL_API_KEY` (diferente do token Apify), e testa a saúde do serviço e a autenticação Apify. O frontend não contém manipuladores JavaScript inline; ações dinâmicas usam delegação de eventos.
 
 Para instalar no VPS, siga **[DEPLOY_BACKEND.md](DEPLOY_BACKEND.md)**. Há Dockerfile, Docker Compose, exemplo de variáveis em `.env.example`, proxy Nginx e testes de allowlist em `backend/`. Nunca comite o arquivo `.env`.
 
