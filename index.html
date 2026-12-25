@@ -79,17 +79,18 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <option value="custom">Outro nicho, digitar abaixo</option></select>
 <label>Âncora de preço</label><input id="minePrice2" value="R$47">
 <label>Gatilho do nicho</label><input id="mineNiche2" value="caderno de leitura">
-<label>Token Apify (somente durante esta sessão)</label><input type="password" id="tokenMineradas" placeholder="cole seu token painel-minerador">
-<button class="ghost" id="saveTokenMineradas">Salvar token neste aparelho</button>
-<p><a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Abrir Apify para criar ou ver token</a></p>
+<p><b>Conexão protegida:</b> o token Apify fica no servidor, nunca neste painel. Configure a URL do backend na aba Conexões MCP.</p><p id="mineradasBackendStatus">Backend ainda não testado nesta sessão.</p>
 <button id="mineNow">Minerar ofertas agora</button>
 <button class="ghost" id="testActors">Testar Actors (comparativo)</button>
 <p>Teste comparativo: roda os 6 Actors de mineração com a mesma busca acima, limite pequeno de 20 anúncios cada, compara anúncios, domínios, campos completos e erros, e salva o melhor como preferido para as próximas minerações. Consome crédito Apify de 6 runs pequenas; a rotação automática em quota continua ativa.</p>
 <p id="actorTestStatus"></p><div id="actorTestResults"></div>
 <p id="mineradasStatus"></p><p id="mineradasCount"></p><div id="watchAlerts"></div><div id="mineradasList"></div></section>
 <main id="conn" class="grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-<section class="card"><h3>Apify via MCP</h3><p>Conector no Lovable: Connectors → Add custom → MCP server → OAuth.</p><code>https://mcp.apify.com</code><button data-copy="https://mcp.apify.com">Copiar URL</button>
-<button id="testApify">Testar conexão Apify</button><p id="apifyStatus">Token necessário: Apify Console → Settings → API & Integrations.</p>
+<section class="card"><h3>Backend seguro + Apify</h3><p>O painel chama um backend próprio. O token Apify fica exclusivamente na variável de ambiente APIFY_TOKEN do servidor.</p>
+<label>URL pública do backend (sem / no final)</label><input id="backendUrl" placeholder="https://api.seudominio.com">
+<button class="ghost" id="saveBackendUrl">Salvar endereço do backend</button>
+<button id="testApify">Testar backend e conexão Apify</button><p id="apifyStatus">Configure e teste o backend antes de minerar.</p>
+<p><a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Abrir painel Apify</a></p>
 <p><b>Scraping gratuito com Playwright:</b> plano Free da Apify inclui US$ 5/mês de uso. Actors oficiais sem taxa de desenvolvedor, você paga só o uso dentro do crédito grátis:</p>
 <button class="ghost" onclick="presetActor('apify~playwright-scraper')">Playwright Scraper oficial</button>
 <button class="ghost" onclick="presetActor('apify~web-scraper')">Web Scraper oficial</button>
@@ -101,7 +102,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <p id="runStatus"></p><div id="runResults"></div>
 <button class="ghost" id="importResults">Importar resultados como ofertas</button>
 <label>Status</label><select id="stApify"><option>Não conectado</option><option>Conectado</option></select>
-<label>Token Apify (somente durante esta sessão)</label><input type="password" id="tokenApify" placeholder="não compartilhe"><button id="saveToken">Salvar localmente</button><p id="tokenMsg"></p></section>
+<p><b>Segurança:</b> nenhuma credencial é solicitada ou armazenada no navegador. Configure APIFY_TOKEN no servidor.</p></section>
 <section class="card"><h3>Claude Code via MCP</h3><p>Apify no Claude Code:</p><code>claude mcp add apify "https://mcp.apify.com" -t http</code><button data-copy='claude mcp add apify "https://mcp.apify.com" -t http'>Copiar</button>
 <p>Lovable no Claude Code:</p><code>claude mcp add lovable "https://mcp.lovable.dev" -t http</code><button data-copy='claude mcp add lovable "https://mcp.lovable.dev" -t http'>Copiar</button>
 <label>Status Claude Code</label><select id="stClaude"><option>Não conectado</option><option>Conectado</option></select></section>
@@ -250,7 +251,7 @@ function showTab(id){['panel','conn','funnel','ai','tab-vivo','tab-apis','tab-mi
 $('tabPanel').onclick=()=>showTab('panel');$('tabConn').onclick=()=>showTab('conn');$('tabFunnel').onclick=()=>showTab('funnel');$('tabAI').onclick=()=>showTab('ai');$('tabVivo').onclick=()=>showTab('tab-vivo');$('tabApis').onclick=()=>showTab('tab-apis');$('tabMineradas').onclick=()=>{showTab('tab-mineradas');renderMineradas()};
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiado'}catch(e){toast('Não copiou','Selecione e copie manualmente: '+b.dataset.copy)}});
 ['stApify','stClaude'].forEach(id=>{$(id).value=localStorage.getItem(id)||'Não conectado';$(id).onchange=()=>localStorage.setItem(id,$(id).value)});
-$('saveToken').onclick=()=>{let t=$('tokenApify').value.trim();if(!t){toast('Token vazio','Cole o token Apify antes de salvar.');return}sessionStorage.setItem('apifyTokenSession',t);$('tokenApify').value='';$('tokenMsg').textContent='Token guardado apenas nesta sessão. Ao fechar o navegador, será necessário informar novamente.'};
+
 
 // ===== Mapa do funil: páginas de destino do lead =====
 const FUNNEL_PATHS=[['Página de vendas',''],['Página de vendas','/pagina'],['VSL','/vsl'],['VSL','/video'],['Quiz','/quiz'],['Checkout','/checkout'],['Checkout','/comprar'],['Checkout','/pay'],['Order bump','/order-bump'],['Order bump','/bump'],['Upsell','/upsell'],['Upsell','/oferta-especial'],['Downsell','/downsell'],['Downsell','/back'],['Obrigado','/obrigado'],['Obrigado','/thank-you'],['Área de membros','/login'],['Área de membros','/membros'],['WhatsApp','/whatsapp'],['Bio/Links','/bio']];
@@ -327,17 +328,22 @@ function presetActor(id){document.getElementById('actorId').value=id;
 document.getElementById('actorInput').value=JSON.stringify({startUrls:[{url:'https://example.com'}],maxCrawlPages:10},null,2);
 document.getElementById('runStatus').textContent=id+' pronto. Troque a URL, salve o token e execute dentro do crédito grátis.'}
 // ===== Conector Apify completo (REST v2 + MCP) =====
-const APIFY='https://api.apify.com/v2';let currentRun=null,lastItems=[];
-function apifyToken(){return $('tokenApify').value.trim()||$('tokenMineradas').value.trim()||sessionStorage.getItem('apifyTokenSession')||''}
-async function apify(path,opts={}){let t=apifyToken();if(!t)throw new Error('Cole e salve seu token Apify primeiro.');
-let r;try{r=await fetch(APIFY+path,{...opts,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json',...(opts.headers||{})}})}
-catch(e){throw new Error('Falha de rede/CORS ao chamar a Apify: '+e.message)}
-let txt=await r.text(),data;try{data=txt?JSON.parse(txt):null}catch{data=txt}
-if(!r.ok)throw new Error('Apify HTTP '+r.status+': '+((data&&data.error&&data.error.message)||txt||'erro sem detalhe'));
+let currentRun=null,lastItems=[];
+function backendBase(){let v=($('backendUrl')?.value||localStorage.getItem('mineradorBackendUrl')||window.MINERADOR_API_URL||'').trim();return v.replace(/\/$/,'')}
+function backendConfigured(){return !!backendBase()}
+async function apify(path,opts={}){let method=(opts.method||'GET').toUpperCase(),body=null;
+if(opts.body){try{body=JSON.parse(opts.body)}catch{throw new Error('Corpo da solicitação inválido.')}}
+let url=(backendBase()||'')+'/api/apify/proxy';
+let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path,method,body})})}
+catch(e){throw new Error('Não foi possível acessar o backend. Confira URL, HTTPS, CORS e se o serviço está ativo: '+e.message)}
+let data;try{data=await r.json()}catch{data=null}
+if(!r.ok)throw new Error('Backend HTTP '+r.status+': '+((data&&data.detail)||'erro sem detalhe'));
 return data}
+$('backendUrl').value=localStorage.getItem('mineradorBackendUrl')||window.MINERADOR_API_URL||'';
+$('saveBackendUrl').onclick=()=>{let v=$('backendUrl').value.trim().replace(/\/$/,'');if(v&&!/^https:\/\//i.test(v)&&!/^http:\/\/localhost(?::\d+)?$/i.test(v)){toast('URL inválida','Use HTTPS para o backend público.');return}localStorage.setItem('mineradorBackendUrl',v);$('backendUrl').value=v;toast('Backend salvo',v||'Será usado o mesmo domínio do painel.',true)};
+
 function apifyMsg(el,msg,ok){$(el).textContent=msg;$(el).style.color=ok?'#7ee2a0':'#ffb3b3'}
-$('testApify').onclick=async()=>{try{let d=await apify('/users/me');let u=d.data||d;$('stApify').value='Conectado';localStorage.setItem('stApify','Conectado');
-apifyMsg('apifyStatus','Conectado: '+(u.username||u.email||u.id||'conta Apify'),true)}catch(e){apifyMsg('apifyStatus',e.message,false)}};
+$('testApify').onclick=async()=>{try{let h=await fetch((backendBase()||'')+'/api/health');let health=await h.json();if(!h.ok||!health.ok)throw new Error('Backend indisponível.');if(!health.apify_configured)throw new Error('Backend online, mas APIFY_TOKEN não está configurado no servidor.');let d=await apify('/users/me');let u=d.data||d;$('stApify').value='Conectado';localStorage.setItem('stApify','Conectado');$('mineradasBackendStatus').textContent='Backend e Apify conectados.';apifyMsg('apifyStatus','Backend online · Apify conectada: '+(u.username||u.email||u.id||'conta confirmada'),true)}catch(e){$('mineradasBackendStatus').textContent=e.message;apifyMsg('apifyStatus',e.message,false)}};
 $('searchActors').onclick=async()=>{try{let q=encodeURIComponent($('actorSearch').value);let d=await apify('/store?search='+q+'&limit=10');
 let items=(d.data&&d.data.items)||d.items||[];$('actorResults').innerHTML=items.map(a=>{let id=(a.username||'')+'~'+(a.name||'');
 return `<p><button class="ghost" onclick="presetActor('${esc(id)}')">${esc(id)}</button> ${esc(a.title||'')}</p>`}).join('')||'<p>Nenhum Actor encontrado.</p>'}
@@ -380,7 +386,7 @@ f.prepend(d);while(f.children.length>80)f.lastChild.remove();
 $('liveEvents').textContent=liveCount;refreshLive()}
 function refreshLive(){$('liveOffers').textContent=(offers||[]).length;
 $('liveVisible').textContent=(window._visibleCount??offers.length);
-$('liveApify').textContent=(sessionStorage.getItem('apifyTokenSession')?'token disponível nesta sessão':$('apifyStatus').textContent.includes('Conectado'))?'Conectado':'Não conectado';
+$('liveApify').textContent=$('apifyStatus').textContent.includes('Conectado')?'Conectado':(backendConfigured()?'Backend configurado':'Não configurado');
 $('liveRun').textContent=$('runStatus').textContent.slice(0,60)||'-'}
 setInterval(()=>{$('liveClock').textContent=new Date().toLocaleTimeString('pt-BR');refreshLive()},1000);
 $('clearFeed').onclick=()=>{$('liveFeed').innerHTML='';liveCount=0;$('liveEvents').textContent=0};
@@ -467,7 +473,7 @@ return{anuncios:items.length,dominios:doms.size,fields:fields,completude:complet
 score:items.length*2+doms.size*5+completeness}}
 async function testActorsComparativo(){let term=($('minePrice2').value.trim()+' '+$('mineNiche2').value.trim()).trim();
 if(!$('mineNiche2').value.trim()){toast('Nicho vazio','Informe o gatilho do nicho antes de testar.');return}
-if(!apifyToken()){toast('Sem token','Cole e salve seu token Apify primeiro.');return}
+
 if(!await askConfirm('Testar os 6 Actors','Busca "'+term+'", limite de 20 anúncios cada. Isso consome crédito Apify de 6 runs pequenas.'))return;
 let btn=$('testActors');btn.disabled=true;let rows=[];
 $('actorTestStatus').textContent='Testando Actors um a um com a mesma busca "'+term+'" (20 anúncios cada)...';
@@ -494,7 +500,7 @@ async function enrichOffer(id){let o=offers.find(x=>x.id==id);
 if(!o){toast('Oferta não encontrada','Ela pode ter sido excluída.');return}
 let url=offerPageUrl(o);
 if(!url){toast('Sem página','Esta oferta não tem URL de página para abrir. [PROVA PENDENTE]');return}
-if(!apifyToken()){toast('Sem token','Cole e salve seu token Apify primeiro.');return}
+
 if(!await askConfirm('Enriquecer com Playwright','Abrir '+url+' com o Playwright Scraper da Apify para extrair preço, checkout, bumps, garantia, WhatsApp e expert/faceless. Consome crédito de 1 run pequena.'))return;
 toast('Playwright','Abrindo a página da oferta...',true);logEvent('Playwright',url);
 try{let pageFunction=`async ({page}) => { await page.waitForTimeout(2500); return await page.evaluate(() => { const text=(document.body?document.body.innerText:'').slice(0,30000); const links=[...document.querySelectorAll('a[href]')].slice(0,200).map(a=>({href:a.href,text:(a.innerText||'').trim().slice(0,120)})); return {url:location.href,title:document.title,text:text,links:links}; }); }`;
@@ -619,5 +625,5 @@ if(!t){toast('Token vazio','Cole o token primeiro.');return}
 sessionStorage.setItem('apifyTokenSession',t);$('tokenMineradas').value='';
 $('mineradasStatus').textContent='Token guardado apenas nesta sessão. Ao fechar o navegador, será necessário informar novamente.';
 toast('Token salvo','Disponível somente nesta sessão.',true)};
-if(sessionStorage.getItem('apifyTokenSession'))$('mineradasStatus').textContent='Token disponível nesta sessão do navegador.';
+$('mineradasBackendStatus').textContent=backendConfigured()?'URL do backend configurada. Teste a conexão na aba Conexões MCP.':'Configure a URL do backend na aba Conexões MCP.';
 </script></body></html>
