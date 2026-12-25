@@ -43,3 +43,18 @@ def test_proxy_rejects_missing_or_wrong_panel_key(monkeypatch):
     )
     assert missing.status_code == 401
     assert wrong.status_code == 401
+
+def test_offers_database_round_trip(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "PANEL_API_KEY", "unit-test-secret")
+    monkeypatch.setattr(app_module, "DATABASE_PATH", str(tmp_path / "offers.sqlite"))
+    client = TestClient(app_module.app)
+    headers = {"X-Panel-Key": "unit-test-secret"}
+    sample = [{"id": "one", "nome": "Oferta teste", "nota": 7}]
+
+    saved = client.put("/api/offers", headers=headers, json={"offers": sample})
+    loaded = client.get("/api/offers", headers=headers)
+
+    assert saved.status_code == 200
+    assert saved.json()["count"] == 1
+    assert loaded.status_code == 200
+    assert loaded.json()["offers"] == sample
