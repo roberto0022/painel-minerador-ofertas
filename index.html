@@ -627,7 +627,7 @@ document.addEventListener('click',async e=>{
   const el=e.target.closest('[data-action]');
   if(!el)return;
   const a=el.dataset.action,id=el.dataset.id;
-  e.preventDefault();e.stopPropagation();
+  if(el.tagName!=='INPUT')e.preventDefault();e.stopPropagation();
   try{
     switch(a){
       case 'presetActor': presetActor(el.dataset.value); break;
