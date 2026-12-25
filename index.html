@@ -79,7 +79,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <option value="custom">Outro nicho, digitar abaixo</option></select>
 <label>Âncora de preço</label><input id="minePrice2" value="R$47">
 <label>Gatilho do nicho</label><input id="mineNiche2" value="caderno de leitura">
-<label>Token Apify neste aparelho, uma vez só</label><input type="password" id="tokenMineradas" placeholder="cole seu token painel-minerador">
+<label>Token Apify (somente durante esta sessão)</label><input type="password" id="tokenMineradas" placeholder="cole seu token painel-minerador">
 <button class="ghost" id="saveTokenMineradas">Salvar token neste aparelho</button>
 <p><a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Abrir Apify para criar ou ver token</a></p>
 <button id="mineNow">Minerar ofertas agora</button>
@@ -101,7 +101,7 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <p id="runStatus"></p><div id="runResults"></div>
 <button class="ghost" id="importResults">Importar resultados como ofertas</button>
 <label>Status</label><select id="stApify"><option>Não conectado</option><option>Conectado</option></select>
-<label>Token Apify (só neste navegador, mascarado)</label><input type="password" id="tokenApify" placeholder="não compartilhe"><button id="saveToken">Salvar localmente</button><p id="tokenMsg"></p></section>
+<label>Token Apify (somente durante esta sessão)</label><input type="password" id="tokenApify" placeholder="não compartilhe"><button id="saveToken">Salvar localmente</button><p id="tokenMsg"></p></section>
 <section class="card"><h3>Claude Code via MCP</h3><p>Apify no Claude Code:</p><code>claude mcp add apify "https://mcp.apify.com" -t http</code><button data-copy='claude mcp add apify "https://mcp.apify.com" -t http'>Copiar</button>
 <p>Lovable no Claude Code:</p><code>claude mcp add lovable "https://mcp.lovable.dev" -t http</code><button data-copy='claude mcp add lovable "https://mcp.lovable.dev" -t http'>Copiar</button>
 <label>Status Claude Code</label><select id="stClaude"><option>Não conectado</option><option>Conectado</option></select></section>
@@ -165,6 +165,8 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <div id="toasts" aria-live="assertive"></div><dialog id="detail"></dialog><dialog id="confirmBox"><h2 id="confirmTitle">Confirmar</h2><p id="confirmMsg"></p><button id="confirmYes">Confirmar e rodar</button> <button class="ghost" id="confirmNo">Cancelar</button></dialog>
 <script>
 let base=[],offers=[];try{offers=JSON.parse(localStorage.getItem('mineradorOffers')||'[]')||[]}catch(e){localStorage.removeItem('mineradorOffers');offers=[]}
+// Tokens legados eram persistidos em localStorage; remova-os e exija nova sessão.
+try{localStorage.removeItem('apifyTokenLocal');localStorage.removeItem('apifyToken')}catch(e){}
 function normOffer(o,i){o=o&&typeof o=='object'?o:{};return{id:String(o.id||('oferta-'+Date.now()+'-'+(i||0))),nome:String(o.nome||'Sem nome'),nicho:String(o.nicho||'Sem nicho'),nota:Math.max(0,Math.min(10,+o.nota||0)),anuncios_ativos:o.anuncios_ativos==null?null:+o.anuncios_ativos||0,dias_no_ar:o.dias_no_ar==null?null:+o.dias_no_ar||0,preco:String(o.preco||'[PROVA PENDENTE]'),verdicto:String(o.verdicto||'revisar prova'),decisao:String(o.decisao||''),fonte:String(o.fonte||'[PROVA PENDENTE]'),funil:Array.isArray(o.funil)?o.funil.map(f=>Array.isArray(f)?[String(f[0]||'Etapa'),String(f[1]||'')]:[String(f).split(/:\s(?=https?:)/)[0]||'Etapa',String(f).includes('http')?String(f).slice(String(f).indexOf('http')):String(f)]):[],criativo:o.criativo&&typeof o.criativo=='object'?o.criativo:{},mapa:Array.isArray(o.mapa)?o.mapa:[],variantes:Array.isArray(o.variantes)?o.variantes:[],evidencia:o.evidencia&&typeof o.evidencia=='object'?o.evidencia:{},enriquecimento:o.enriquecimento&&typeof o.enriquecimento=='object'?o.enriquecimento:null,nota_pendente:o.nota_pendente===true,proximo_teste:o.proximo_teste||'',leitura:o.leitura||''}}
 offers=(Array.isArray(offers)?offers:[]).map(normOffer);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -248,13 +250,13 @@ function showTab(id){['panel','conn','funnel','ai','tab-vivo','tab-apis','tab-mi
 $('tabPanel').onclick=()=>showTab('panel');$('tabConn').onclick=()=>showTab('conn');$('tabFunnel').onclick=()=>showTab('funnel');$('tabAI').onclick=()=>showTab('ai');$('tabVivo').onclick=()=>showTab('tab-vivo');$('tabApis').onclick=()=>showTab('tab-apis');$('tabMineradas').onclick=()=>{showTab('tab-mineradas');renderMineradas()};
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiado'}catch(e){toast('Não copiou','Selecione e copie manualmente: '+b.dataset.copy)}});
 ['stApify','stClaude'].forEach(id=>{$(id).value=localStorage.getItem(id)||'Não conectado';$(id).onchange=()=>localStorage.setItem(id,$(id).value)});
-$('saveToken').onclick=()=>{if(!$('tokenApify').value.trim()){toast('Token vazio','Cole o token Apify antes de salvar.');return}localStorage.setItem('apifyTokenLocal',$('tokenApify').value.trim());sessionStorage.setItem('apifyTokenSession',$('tokenApify').value.trim());$('tokenApify').value='';$('tokenMsg').textContent='Salvo só neste navegador, mascarado.'};
+$('saveToken').onclick=()=>{let t=$('tokenApify').value.trim();if(!t){toast('Token vazio','Cole o token Apify antes de salvar.');return}sessionStorage.setItem('apifyTokenSession',t);$('tokenApify').value='';$('tokenMsg').textContent='Token guardado apenas nesta sessão. Ao fechar o navegador, será necessário informar novamente.'};
 
 // ===== Mapa do funil: páginas de destino do lead =====
 const FUNNEL_PATHS=[['Página de vendas',''],['Página de vendas','/pagina'],['VSL','/vsl'],['VSL','/video'],['Quiz','/quiz'],['Checkout','/checkout'],['Checkout','/comprar'],['Checkout','/pay'],['Order bump','/order-bump'],['Order bump','/bump'],['Upsell','/upsell'],['Upsell','/oferta-especial'],['Downsell','/downsell'],['Downsell','/back'],['Obrigado','/obrigado'],['Obrigado','/thank-you'],['Área de membros','/login'],['Área de membros','/membros'],['WhatsApp','/whatsapp'],['Bio/Links','/bio']];
 function funnelBase(v){v=v.trim();if(!v)return null;if(!/^https?:\/\//i.test(v))v='https://'+v;
 try{let u=new URL(v);return u.origin}catch{return null}}
-async async function probe(url){let c=new AbortController();let timer=setTimeout(()=>c.abort(),7000);try{let r=await fetch(url,{method:'HEAD',mode:'cors',redirect:'follow',signal:c.signal});return r.ok?'Resposta HTTP '+r.status+' — confirme o conteúdo da etapa':'Resposta HTTP '+r.status+' — etapa não confirmada'}catch(e){return '[PROVA PENDENTE] navegador não conseguiu verificar (CORS, bloqueio ou timeout)'}finally{clearTimeout(timer)}}
+async function probe(url){let c=new AbortController();let timer=setTimeout(()=>c.abort(),7000);try{let r=await fetch(url,{method:'HEAD',mode:'cors',redirect:'follow',signal:c.signal});return r.ok?'Resposta HTTP '+r.status+' — confirme o conteúdo da etapa':'Resposta HTTP '+r.status+' — etapa não confirmada'}catch(e){return '[PROVA PENDENTE] navegador não conseguiu verificar (CORS, bloqueio ou timeout)'}finally{clearTimeout(timer)}}
 $('mapFunnel').onclick=async()=>{let base=funnelBase($('funnelUrl').value);
 if(!base){$('funnelStatus').textContent='Informe um domínio válido.';return}
 $('funnelStatus').textContent='Testando '+FUNNEL_PATHS.length+' caminhos em '+base+' ...';
@@ -326,7 +328,7 @@ document.getElementById('actorInput').value=JSON.stringify({startUrls:[{url:'htt
 document.getElementById('runStatus').textContent=id+' pronto. Troque a URL, salve o token e execute dentro do crédito grátis.'}
 // ===== Conector Apify completo (REST v2 + MCP) =====
 const APIFY='https://api.apify.com/v2';let currentRun=null,lastItems=[];
-function apifyToken(){return $('tokenApify').value.trim()||$('tokenMineradas').value.trim()||localStorage.getItem('apifyTokenLocal')||localStorage.getItem('apifyToken')||''}
+function apifyToken(){return $('tokenApify').value.trim()||$('tokenMineradas').value.trim()||sessionStorage.getItem('apifyTokenSession')||''}
 async function apify(path,opts={}){let t=apifyToken();if(!t)throw new Error('Cole e salve seu token Apify primeiro.');
 let r;try{r=await fetch(APIFY+path,{...opts,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json',...(opts.headers||{})}})}
 catch(e){throw new Error('Falha de rede/CORS ao chamar a Apify: '+e.message)}
