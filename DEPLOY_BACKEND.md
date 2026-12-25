@@ -74,7 +74,7 @@ Depois de habilitar o site e validar a configuração, recarregue o Nginx.
 3. Cole no campo **Chave de acesso do painel** o mesmo valor configurado em `PANEL_API_KEY` no `.env` do servidor. Essa chave é diferente do token Apify e não fica salva no navegador.
 4. Clique em **Salvar endereço do backend**.
 5. Clique em **Testar backend e conexão Apify**.
-5. Só comece a minerar quando o painel indicar que backend e Apify estão conectados.
+6. Só comece a minerar quando o painel indicar que backend e Apify estão conectados.
 
 Se o frontend e o backend estiverem no mesmo domínio, deixe a URL vazia e configure o proxy reverso para encaminhar `/api/` ao serviço.
 
