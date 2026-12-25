@@ -622,10 +622,5 @@ $('nicheSelect').onchange=()=>{let v=$('nicheSelect').value;if(v=='custom')retur
 let[pr,ni]=v.split('|');$('minePrice2').value=pr;$('mineNiche2').value=ni;
 logEvent('Nicho selecionado',ni+' '+pr)};
 
-$('saveTokenMineradas').onclick=()=>{let t=$('tokenMineradas').value.trim();
-if(!t){toast('Token vazio','Cole o token primeiro.');return}
-sessionStorage.setItem('apifyTokenSession',t);$('tokenMineradas').value='';
-$('mineradasStatus').textContent='Token guardado apenas nesta sessão. Ao fechar o navegador, será necessário informar novamente.';
-toast('Token salvo','Disponível somente nesta sessão.',true)};
 $('mineradasBackendStatus').textContent=backendConfigured()?'URL do backend configurada. Teste a conexão na aba Conexões MCP.':'Configure a URL do backend na aba Conexões MCP.';
 </script></body></html>
