@@ -90,8 +90,8 @@ input:focus,select:focus,textarea:focus,button:focus{outline:2px solid #f5b301;o
 <label>URL pública do backend (sem / no final)</label><input id="backendUrl" placeholder="https://api.seudominio.com">
 <label>Chave de acesso do painel (PANEL_API_KEY)</label><input id="backendAccessKey" type="password" autocomplete="off" placeholder="chave definida no servidor; não é o token Apify">
 <button class="ghost" id="saveBackendUrl">Salvar endereço do backend</button>
-<button class="ghost" id="downloadServerOffers">Baixar ofertas do servidor</button>
-<button id="uploadServerOffers">Enviar ofertas para o servidor</button>
+<button class="ghost" id="downloadServerOffers">Baixar ofertas e monitoramento</button>
+<button id="uploadServerOffers">Enviar ofertas e monitoramento</button>
 <p id="serverSyncStatus">Base local do navegador. Sincronização com servidor ainda não executada.</p>
 <button id="testApify">Testar backend e conexão Apify</button><p id="apifyStatus">Configure e teste o backend antes de minerar.</p>
 <p><a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Abrir painel Apify</a></p>
@@ -349,11 +349,13 @@ if(opts.body){try{body=JSON.parse(opts.body)}catch{throw new Error('Corpo da sol
 return backendRequest('/api/apify/proxy','POST',{path,method,body})}
 let serverSyncTimer=null;
 function scheduleServerSync(){if(!backendConfigured()||!$('backendAccessKey')?.value.trim())return;clearTimeout(serverSyncTimer);
-serverSyncTimer=setTimeout(async()=>{try{let d=await backendRequest('/api/offers','PUT',{offers});$('serverSyncStatus').textContent='Sincronizado com o servidor: '+d.count+' ofertas · '+d.updated_at}catch(e){$('serverSyncStatus').textContent='Alterações salvas localmente; sincronização pendente: '+e.message}},1200)}
-$('downloadServerOffers').onclick=async()=>{if(!await askConfirm('Baixar base do servidor','Isso substituirá as ofertas locais pelas ofertas armazenadas no servidor.'))return;
-try{let d=await backendRequest('/api/offers');if(!Array.isArray(d.offers))throw new Error('Resposta do servidor inválida.');offers=d.offers.map(normOffer);cmp=[];localStorage.setItem('mineradorOffers',JSON.stringify(offers));render();fillOfferSelects();buildNicho();renderMineradas(true);$('serverSyncStatus').textContent='Base baixada: '+offers.length+' ofertas · '+(d.updated_at||'servidor vazio');toast('Base carregada','Ofertas do servidor substituíram a base local.',true)}catch(e){$('serverSyncStatus').textContent=e.message;toast('Falha ao baixar base',e.message)}};
-$('uploadServerOffers').onclick=async()=>{if(!await askConfirm('Enviar base ao servidor','Isso substituirá a base central pelas '+offers.length+' ofertas atualmente locais.'))return;
-try{let d=await backendRequest('/api/offers','PUT',{offers});$('serverSyncStatus').textContent='Base enviada: '+d.count+' ofertas · '+d.updated_at;toast('Sincronização concluída',d.count+' ofertas enviadas ao servidor.',true)}catch(e){$('serverSyncStatus').textContent=e.message;toast('Falha ao enviar base',e.message)}};
+serverSyncTimer=setTimeout(async()=>{try{let d=await backendRequest('/api/offers','PUT',{offers});let st=await backendRequest('/api/state','PUT',{state:monitorState()});$('serverSyncStatus').textContent='Sincronizado: '+d.count+' ofertas e '+st.count+' itens de monitoramento · '+d.updated_at}catch(e){$('serverSyncStatus').textContent='Alterações salvas localmente; sincronização pendente: '+e.message}},1200)}
+function monitorState(){return{mineradorHistorico:lsGet('mineradorHistorico',{}),mineradorWatchlist:lsGet('mineradorWatchlist',[]),mineradorAlertas:lsGet('mineradorAlertas',[]),mineradorActorPreferido:localStorage.getItem('mineradorActorPreferido')||''}}
+function applyMonitorState(state){let defaults={mineradorHistorico:{},mineradorWatchlist:[],mineradorAlertas:[],mineradorActorPreferido:''};for(let k of Object.keys(defaults)){let v=state&&Object.prototype.hasOwnProperty.call(state,k)?state[k]:defaults[k];localStorage.setItem(k,k==='mineradorActorPreferido'?String(v||''):JSON.stringify(v))}}
+$('downloadServerOffers').onclick=async()=>{if(!await askConfirm('Baixar base do servidor','Isso substituirá ofertas, histórico e watchlist locais pelos dados armazenados no servidor.'))return;
+clearTimeout(serverSyncTimer);try{let d=await backendRequest('/api/offers');if(!Array.isArray(d.offers))throw new Error('Resposta do servidor inválida.');let st=await backendRequest('/api/state');offers=d.offers.map(normOffer);applyMonitorState(st.state||{});cmp=[];localStorage.setItem('mineradorOffers',JSON.stringify(offers));render();fillOfferSelects();buildNicho();renderMineradas(true);$('serverSyncStatus').textContent='Base e monitoramento baixados: '+offers.length+' ofertas · '+(d.updated_at||'servidor vazio');toast('Base carregada','Ofertas do servidor substituíram a base local.',true)}catch(e){$('serverSyncStatus').textContent=e.message;toast('Falha ao baixar base',e.message)}};
+$('uploadServerOffers').onclick=async()=>{if(!await askConfirm('Enviar base ao servidor','Isso substituirá a base central pelas '+offers.length+' ofertas e dados de monitoramento atualmente locais.'))return;
+try{let d=await backendRequest('/api/offers','PUT',{offers});let st=await backendRequest('/api/state','PUT',{state:monitorState()});$('serverSyncStatus').textContent='Base enviada: '+d.count+' ofertas e '+st.count+' itens de monitoramento · '+d.updated_at;toast('Sincronização concluída',d.count+' ofertas e dados de monitoramento enviados.',true)}catch(e){$('serverSyncStatus').textContent=e.message;toast('Falha ao enviar base',e.message)}};
 $('backendUrl').value=localStorage.getItem('mineradorBackendUrl')||window.MINERADOR_API_URL||'';
 $('saveBackendUrl').onclick=()=>{let v=$('backendUrl').value.trim().replace(/\/$/,'');if(v&&!/^https:\/\//i.test(v)&&!/^http:\/\/localhost(?::\d+)?$/i.test(v)){toast('URL inválida','Use HTTPS para o backend público.');return}localStorage.setItem('mineradorBackendUrl',v);$('backendUrl').value=v;toast('Backend salvo',v||'Será usado o mesmo domínio do painel.',true)};
 
@@ -504,7 +506,7 @@ catch(e){rows.push({actor:actor,ok:false,ms:Date.now()-t0,anuncios:0,dominios:0,
 logEvent('Teste Actor falhou',actor+': '+e.message)}
 $('actorTestResults').innerHTML=renderActorTest(rows)}
 let best=rows.filter(r=>r.ok).sort((a,b)=>b.score-a.score)[0];
-if(best){localStorage.setItem('mineradorActorPreferido',best.actor);
+if(best){localStorage.setItem('mineradorActorPreferido',best.actor);scheduleServerSync();
 $('actorTestStatus').textContent='Melhor Actor no teste: '+best.actor+' ('+best.anuncios+' anúncios, '+best.dominios+' domínios, '+best.completude+'% campos completos). Salvo como preferido; rotação em quota continua.';
 toast('Actor preferido salvo',best.actor,true);logEvent('Teste Actors','melhor: '+best.actor)}
 else{$('actorTestStatus').textContent='Nenhum Actor retornou resultado no teste. Veja os erros abaixo; nenhum preferido foi salvo.'}
@@ -590,7 +592,7 @@ catch(e){$('mineStatus').textContent='Erro: '+e.message;toast('Erro na mineraç�
 
 
 function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}catch(e){return d}}
-function lsSet(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function lsSet(k,v){localStorage.setItem(k,JSON.stringify(v));scheduleServerSync()}
 function snapshotOffer(dom,ads,variants){let h=lsGet('mineradorHistorico',{});let now=Date.now();
 h[dom]=h[dom]||{firstSeen:now,snaps:[]};h[dom].lastSeen=now;
 h[dom].snaps.push({t:now,ads:ads,criativos:(variants||[]).length});h[dom].snaps=h[dom].snaps.slice(-90);lsSet('mineradorHistorico',h);
