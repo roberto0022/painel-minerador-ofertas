@@ -24,7 +24,7 @@ if ALLOWED_ORIGINS:
         allow_origins=ALLOWED_ORIGINS,
         allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "X-Panel-Key"],
     )
 
 _windows: dict[str, deque[float]] = defaultdict(deque)
@@ -74,7 +74,7 @@ async def health():
 
 @app.post("/api/apify/proxy")
 async def apify_proxy(payload: ProxyRequest, request: Request):
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
     enforce_rate_limit(client_ip)
     if not PANEL_API_KEY:
         raise HTTPException(status_code=503, detail="PANEL_API_KEY não configurada no servidor.")
