@@ -179,6 +179,8 @@ window.askConfirm=askConfirm;
 window.addEventListener('error',e=>toast('Erro no painel',e.message||'erro desconhecido'));
 window.addEventListener('unhandledrejection',e=>toast('Erro no painel',(e.reason&&e.reason.message)||String(e.reason)));
 const $=id=>document.getElementById(id);
+// Serializa valores para contexto JavaScript dentro de atributos HTML inline.
+function jsArg(v){return JSON.stringify(String(v)).replace(/&/g,'\\u0026').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/"/g,'&quot;')}
 setInterval(()=>$('clock').textContent=new Date().toLocaleString('pt-BR'),1000);
 function price(o){let m=String(o.preco||'').match(/R\$\s?([\d.,]+)/);if(!m)return null;let s=m[1];if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');let n=parseFloat(s);return isNaN(n)?null:n}
 function opp(o){return Math.round((o.nota*6)+Math.min(25,(o.dias_no_ar||0)/12)+Math.min(15,(o.anuncios_ativos||0)/30))}
@@ -195,11 +197,11 @@ function filtered(){let q=$('q').value.toLowerCase();return offers.filter(o=>
 ).sort((a,b)=>({oportunidade:opp(b)-opp(a),nota:b.nota-a.nota,ads:(b.anuncios_ativos||0)-(a.anuncios_ativos||0),dias:(b.dias_no_ar||0)-(a.dias_no_ar||0),preco:(price(a)??9999)-(price(b)??9999)}[$('ordem').value]))}
 function render(){if(!Array.isArray(offers))offers=[];let f=filtered();window._visibleCount=f.length;$('notaVal').textContent=$('nota').value;
 $('metrics').innerHTML=[['Visíveis',f.length+'/'+offers.length],['Nota média',f.length?(f.reduce((s,o)=>s+o.nota,0)/f.length).toFixed(1):0],['Anúncios somados',f.reduce((s,o)=>s+(o.anuncios_ativos||0),0)],['Maior tempo',Math.max(0,...f.map(o=>o.dias_no_ar||0))+'d']].map(x=>`<div class="card metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
-$('offers').innerHTML=f.map(o=>{let s=seal(o);return `<article class="card offer" onclick="detail('${esc(o.id)}')"><span class="badge ${s[1]}">${s[0]}</span><span class="badge">Nota ${o.nota}</span><span class="badge">Oportunidade ${opp(o)}</span><h3>${esc(o.nome)}</h3>${(()=>{let dom=domOf(o),tr=trendInfo(dom),w=lsGet('mineradorWatchlist',[]).includes(dom);
+$('offers').innerHTML=f.map(o=>{let s=seal(o);return `<article class="card offer" onclick="detail(${jsArg(o.id)})"><span class="badge ${s[1]}">${s[0]}</span><span class="badge">Nota ${o.nota}</span><span class="badge">Oportunidade ${opp(o)}</span><h3>${esc(o.nome)}</h3>${(()=>{let dom=domOf(o),tr=trendInfo(dom),w=lsGet('mineradorWatchlist',[]).includes(dom);
 let vars=(o.variantes||[]);let totVar=vars.reduce((a,v)=>a+v.variantes,0);
 return `<p>${tr?`<span class="badge">${tr.label}</span> 7d: ${tr.d7>=0?'+':''}${tr.d7} · 30d: ${tr.d30>=0?'+':''}${tr.d30} anúncios · visto de ${tr.first} a ${tr.last} (${tr.snaps} snapshots)`:'<span class="badge">● estável</span> histórico começa na próxima mineração'}</p>
 ${vars.length?`<p><span class="badge">${vars.length} criativo(s) · ${totVar} variante(s)</span></p>`+vars.slice(0,3).map(v=>`<div class="funnelStep"><span>${v.variantes}x</span><span>${esc(v.texto.slice(0,160))}</span></div>`).join(''):''}
-<button class="ghost" onclick="event.stopPropagation();toggleWatch('${esc(dom)}')">${w?'★ Na watchlist (remover)':'☆ Vigiar na watchlist'}</button>`})()}<p>${esc(o.nicho)} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${esc(o.preco)} • ${esc(o.verdicto)}</p><p>${esc(o.decisao)}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare('${esc(o.id)}',this.checked)"> comparar</label> <button class="ghost" onclick="event.stopPropagation();delOffer('${esc(o.id)}')">Excluir</button></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>';drawChart(f)}
+<button class="ghost" onclick="event.stopPropagation();toggleWatch(${jsArg(dom)})">${w?'★ Na watchlist (remover)':'☆ Vigiar na watchlist'}</button>`})()}<p>${esc(o.nicho)} • ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios • ${o.dias_no_ar??'[PROVA PENDENTE]'} dias<br>${esc(o.preco)} • ${esc(o.verdicto)}</p><p>${esc(o.decisao)}</p><label><input type="checkbox" style="width:auto" onclick="event.stopPropagation();compare(${jsArg(o.id)},this.checked)"> comparar</label> <button class="ghost" onclick="event.stopPropagation();delOffer(${jsArg(o.id)})">Excluir</button></article>`}).join('')||'<p>Nenhuma oferta nesses filtros.</p>';drawChart(f)}
 function drawChart(f){let c=$('chart');if(!c)return;let x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
 if(!f.length){x.fillStyle='#9fb0c3';x.font='16px system-ui';x.fillText('Sem dados nos filtros atuais.',18,40);$('chartLegend').textContent='';return}
 let top=[...f].sort((a,b)=>opp(b)-opp(a)).slice(0,10),max=Math.max(...top.map(opp),1),bw=Math.min(90,c.width/Math.max(top.length,1));
@@ -219,9 +221,9 @@ ${evidence(o).items.map(i=>`<div class="funnelStep"><span class="badge">${i[1]?'
 <label>URL da fonte conferida</label><input id="evFonte" value="${esc((o.evidencia||{}).fonte_url||'')}">
 <label><input type="checkbox" id="evPreco" ${(o.evidencia||{}).preco_visto?'checked':''}> Preço visto na página</label>
 <label><input type="checkbox" id="evFunil" ${(o.evidencia||{}).funil_visto?'checked':''}> Funil aberto e visto</label>
-<button onclick="saveEvidence('${esc(o.id)}')">Salvar evidência conferida hoje</button>
-<button class="ghost" onclick="enrichOffer('${esc(o.id)}')">Enriquecer página com Playwright</button>
-${o.enriquecimento?`<h3>Enriquecimento Playwright (${esc(o.enriquecimento.em||'')})</h3><p>Preço: ${esc(o.enriquecimento.preco||'[PROVA PENDENTE]')} · Checkout: ${esc(o.enriquecimento.checkout||'[PROVA PENDENTE]')} · Garantia: ${esc(o.enriquecimento.garantia||'[PROVA PENDENTE]')} · WhatsApp: ${esc(o.enriquecimento.whatsapp||'[PROVA PENDENTE]')} · Expert/faceless: ${esc(o.enriquecimento.expert||'[PROVA PENDENTE]')}<br>Bumps: ${esc((o.enriquecimento.bumps||[]).join(' | ')||'[PROVA PENDENTE]')}</p>`:''}<p><b>Próximo teste:</b> ${esc(o.proximo_teste||'[PROVA PENDENTE]')}</p><h3>Funil</h3>${(o.funil||[]).map(x=>`<p><b>${esc(x[0])}:</b> ${esc(x[1])}</p>`).join('')}<h3>Criativo campeão 0–5</h3>${Object.entries(o.criativo||{}).map(([k,v])=>`<p>${esc(k)}: ${esc(v)}<span class="bar"><i style="width:${Math.max(0,Math.min(100,(+v||0)*20))}%"></i></span></p>`).join('')}<h3>Mapa de atenção — inferência, não heatmap real</h3>${(o.mapa||[]).map(x=>`<p>${esc(x[0])} ${esc(x[1])}%<span class="bar"><i style="width:${x[1]}%"></i></span></p>`).join('')}<p>Última leitura: ${esc(o.leitura||'')}</p><button onclick="recheck('${o.id}')">Marcar reconferida hoje</button><button class="ghost" onclick="editOffer('${o.id}')">Editar</button><button class="ghost" onclick="delOffer('${o.id}')">Excluir</button>`)}
+<button onclick="saveEvidence(${jsArg(o.id)})">Salvar evidência conferida hoje</button>
+<button class="ghost" onclick="enrichOffer(${jsArg(o.id)})">Enriquecer página com Playwright</button>
+${o.enriquecimento?`<h3>Enriquecimento Playwright (${esc(o.enriquecimento.em||'')})</h3><p>Preço: ${esc(o.enriquecimento.preco||'[PROVA PENDENTE]')} · Checkout: ${esc(o.enriquecimento.checkout||'[PROVA PENDENTE]')} · Garantia: ${esc(o.enriquecimento.garantia||'[PROVA PENDENTE]')} · WhatsApp: ${esc(o.enriquecimento.whatsapp||'[PROVA PENDENTE]')} · Expert/faceless: ${esc(o.enriquecimento.expert||'[PROVA PENDENTE]')}<br>Bumps: ${esc((o.enriquecimento.bumps||[]).join(' | ')||'[PROVA PENDENTE]')}</p>`:''}<p><b>Próximo teste:</b> ${esc(o.proximo_teste||'[PROVA PENDENTE]')}</p><h3>Funil</h3>${(o.funil||[]).map(x=>`<p><b>${esc(x[0])}:</b> ${esc(x[1])}</p>`).join('')}<h3>Criativo campeão 0–5</h3>${Object.entries(o.criativo||{}).map(([k,v])=>`<p>${esc(k)}: ${esc(v)}<span class="bar"><i style="width:${Math.max(0,Math.min(100,(+v||0)*20))}%"></i></span></p>`).join('')}<h3>Mapa de atenção — inferência, não heatmap real</h3>${(o.mapa||[]).map(x=>`<p>${esc(x[0])} ${esc(x[1])}%<span class="bar"><i style="width:${x[1]}%"></i></span></p>`).join('')}<p>Última leitura: ${esc(o.leitura||'')}</p><button onclick="recheck(${jsArg(o.id)})">Marcar reconferida hoje</button><button class="ghost" onclick="editOffer(${jsArg(o.id)})">Editar</button><button class="ghost" onclick="delOffer(${jsArg(o.id)})">Excluir</button>`)}
 function recheck(id){let o=offers.find(x=>x.id==id);o.leitura=new Date().toISOString().slice(0,10);save();detail(id);render()}
 let editingId=null;
 function editOffer(id){editingId=id;let o=id?offers.find(x=>x.id==id):null;
@@ -235,7 +237,7 @@ Object.assign(o,{nome,nicho:$('ofNicho').value||'Sem nicho',nota:Math.max(0,Math
 if(!editingId)offers.unshift(o);save();render();fillOfferSelects();$('offerForm').close();toast('Oferta salva',nome,true)});
 function delOffer(id){if(confirm('Excluir esta oferta?')){offers=offers.filter(o=>o.id!=id);cmp=cmp.filter(x=>x!=id);save();if(detailEl.open)detailEl.close();render();renderMineradas(true);fillOfferSelects();buildNicho()}}
 const presets={'Ouro validado':()=>{$('nota').value=8;$('diasMin').value=60},'Diamante 180+':()=>$('diamante').checked=true,'Volume 200+':()=>$('ads').value=200,'Até R$20':()=>$('precoMax').value=20,'Revisar prova':()=>$('semPreco').checked=true};
-$('presets').innerHTML=Object.keys(presets).map(p=>`<button class="ghost" onclick="preset('${p}')">${p}</button>`).join('');
+$('presets').innerHTML=Object.keys(presets).map(p=>`<button class="ghost" onclick="preset(${jsArg(p)})">${p}</button>`).join('');
 function preset(p){clearFilters(false);presets[p]();render()}
 function clearFilters(r=true){$('ordem').value='oportunidade';['q','veredito','diasMax','precoMax'].forEach(i=>$(i).value='');['nicho','fonte'].forEach(i=>$(i).value='');$('nota').value=0;$('ads').value=0;$('diasMin').value=0;['soPreco','semPreco','diamante','excluirDesc'].forEach(i=>$(i).checked=false);if(r)render()}
 ['q','nicho','veredito','fonte','nota','ads','diasMin','diasMax','precoMax','soPreco','semPreco','diamante','excluirDesc','ordem'].forEach(id=>{let e=$(id);if(e)e.addEventListener('input',render)});
@@ -288,8 +290,8 @@ await runAdsActor(kw,$('adsCountry').value.trim()||'BR');
 let links=[...extractLinks(lastItems)].filter(u=>!/facebook\.com|fb\.com|instagram\.com|meta\.com|fbcdn\.net|doubleclick\.net|google\.com|gstatic\.com/i.test(u));
 let domains=[...new Set(links.map(u=>{try{return new URL(u).origin}catch{return null}}).filter(Boolean))];
 $('adsStatus').textContent=lastItems.length+' anúncios raspados, '+links.length+' links de sites, '+domains.length+' domínios.';
-$('adsResults').innerHTML=links.slice(0,60).map(u=>`<div class="funnelStep"><span class="badge">${classifyLink(u)}</span><span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a> <button class="ghost" onclick="document.getElementById('viewUrl').value='${esc(u)}';embedView();window.scrollTo(0,0)">Ver embutido</button></span></div>`).join('')
-+domains.map(dom=>`<p><button class="ghost" onclick="document.getElementById('funnelUrl').value='${dom}';document.getElementById('mapFunnel').click()">Mapear funil completo de ${esc(dom)}</button></p>`).join('')
+$('adsResults').innerHTML=links.slice(0,60).map(u=>`<div class="funnelStep"><span class="badge">${classifyLink(u)}</span><span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a> <button class="ghost" onclick="document.getElementById('viewUrl').value=${jsArg(u)};embedView();window.scrollTo(0,0)">Ver embutido</button></span></div>`).join('')
++domains.map(dom=>`<p><button class="ghost" onclick="document.getElementById('funnelUrl').value=${jsArg(dom)};document.getElementById('mapFunnel').click()">Mapear funil completo de ${esc(dom)}</button></p>`).join('')
 +'<p>Use Importar resultados na aba Conexões para transformar os anúncios em ofertas do painel.</p>'}
 catch(e){$('adsStatus').textContent='Erro: '+e.message;toast('Erro no scraper de anúncios',e.message)}};
 
@@ -309,8 +311,8 @@ $('ghResults').innerHTML=d.items.map(repo=>`<div class="repo"><a href="${repo.ht
 <span class="badge">★ ${repo.stargazers_count}</span><span class="badge">${esc(repo.language||'—')}</span>
 <span class="badge">${esc(repo.license?repo.license.spdx_id:'licença [PROVA PENDENTE]')}</span>
 <p>${(repo.description||'Sem descrição').replace(/</g,'&lt;')}</p>
-<button class="ghost" onclick="addMcp('${repo.name.replace(/[^a-zA-Z0-9_-]/g,'')}','${repo.html_url}')">Adicionar ao meu MCP</button>
-<button class="ghost" onclick="navigator.clipboard.writeText('git clone ${repo.clone_url}')">Copiar git clone</button></div>`).join('')}
+<button class="ghost" onclick="addMcp(${jsArg(repo.name.replace(/[^a-zA-Z0-9_-]/g,''))},${jsArg(repo.html_url)})">Adicionar ao meu MCP</button>
+<button class="ghost" onclick="navigator.clipboard.writeText(${jsArg('git clone '+repo.clone_url)})">Copiar git clone</button></div>`).join('')}
 catch(e){$('ghStatus').textContent='Erro GitHub: '+e.message}};
 function addMcp(name,url){mcpServers[name]={type:'http',url:'https://TROQUE-PELA-URL-DO-README',repo:url};renderMcp();
 $('ghStatus').textContent=name+' adicionado à configuração. Ajuste a URL do servidor MCP conforme o README do repo antes de usar.'}
@@ -346,7 +348,7 @@ function apifyMsg(el,msg,ok){$(el).textContent=msg;$(el).style.color=ok?'#7ee2a0
 $('testApify').onclick=async()=>{try{let h=await fetch((backendBase()||'')+'/api/health');let health=await h.json();if(!h.ok||!health.ok)throw new Error('Backend indisponível.');if(!health.apify_configured)throw new Error('Backend online, mas APIFY_TOKEN não está configurado no servidor.');let d=await apify('/users/me');let u=d.data||d;$('stApify').value='Conectado';localStorage.setItem('stApify','Conectado');$('mineradasBackendStatus').textContent='Backend e Apify conectados.';apifyMsg('apifyStatus','Backend online · Apify conectada: '+(u.username||u.email||u.id||'conta confirmada'),true)}catch(e){$('mineradasBackendStatus').textContent=e.message;apifyMsg('apifyStatus',e.message,false)}};
 $('searchActors').onclick=async()=>{try{let q=encodeURIComponent($('actorSearch').value);let d=await apify('/store?search='+q+'&limit=10');
 let items=(d.data&&d.data.items)||d.items||[];$('actorResults').innerHTML=items.map(a=>{let id=(a.username||'')+'~'+(a.name||'');
-return `<p><button class="ghost" onclick="presetActor('${esc(id)}')">${esc(id)}</button> ${esc(a.title||'')}</p>`}).join('')||'<p>Nenhum Actor encontrado.</p>'}
+return `<p><button class="ghost" onclick="presetActor(${jsArg(id)})">${esc(id)}</button> ${esc(a.title||'')}</p>`}).join('')||'<p>Nenhum Actor encontrado.</p>'}
 catch(e){apifyMsg('apifyStatus',e.message,false)}};
 $('runActor').onclick=async()=>{try{let id=$('actorId').value.trim().replace('/','~');if(!id)throw new Error('Informe o Actor ID.');
 let input;try{input=JSON.parse($('actorInput').value||'{}')}catch{throw new Error('Input JSON inválido.')}
@@ -567,7 +569,7 @@ decisao:'Rubrica: '+g.score.parts+'. Reposicionar 60-80% abaixo se validar. Evid
 variantes:variants,funil:[...g.links].slice(0,10).map(u=>[classifyLink(u),u]),criativo:{},mapa:[],evidencia:{anunciante:g.adv}});added++});
 save();render();fillOfferSelects();buildNicho();renderMineradas(true);
 $('mineStatus').textContent=lastItems.length+' anúncios, '+rows.length+' domínios, '+advertisers.size+' anunciantes, '+added+' ofertas novas nota 6+ entraram como Revisar prova, '+updated+' atualizadas.';
-$('mineResults').innerHTML=rows.map(g=>`<div class="funnelStep"><span class="badge">Nota ${g.score.total}</span><span>${esc(g.dom)} · ${g.ads} anúncios · ${g.days??'[PROVA PENDENTE]'} dias · ${esc(g.adv)}<br>${esc(g.score.parts)}<br><button class="ghost" onclick="document.getElementById('viewUrl').value='${esc(g.dom)}';embedView();window.scrollTo(0,0)">Ver embutido</button> <button class="ghost" onclick="document.getElementById('funnelUrl').value='${esc(g.dom)}';document.getElementById('mapFunnel').click()">Mapear funil</button></span></div>`).join('');
+$('mineResults').innerHTML=rows.map(g=>`<div class="funnelStep"><span class="badge">Nota ${g.score.total}</span><span>${esc(g.dom)} · ${g.ads} anúncios · ${g.days??'[PROVA PENDENTE]'} dias · ${esc(g.adv)}<br>${esc(g.score.parts)}<br><button class="ghost" onclick="document.getElementById('viewUrl').value=${jsArg(g.dom)};embedView();window.scrollTo(0,0)">Ver embutido</button> <button class="ghost" onclick="document.getElementById('funnelUrl').value=${jsArg(g.dom)};document.getElementById('mapFunnel').click()">Mapear funil</button></span></div>`).join('');
 logEvent('Mineração',term+': '+added+' novas')}
 catch(e){$('mineStatus').textContent='Erro: '+e.message;toast('Erro na mineração',e.message)}};
 
@@ -600,12 +602,12 @@ $('mineradasList').innerHTML=m.length?m.map(o=>`<article><span class="badge">Not
 let vars=(o.variantes||[]);let totVar=vars.reduce((a,v)=>a+v.variantes,0);
 return `<p>${tr?`<span class="badge">${tr.label}</span> 7d: ${tr.d7>=0?'+':''}${tr.d7} · 30d: ${tr.d30>=0?'+':''}${tr.d30} anúncios · visto de ${tr.first} a ${tr.last} (${tr.snaps} snapshots)`:'<span class="badge">● estável</span> histórico começa na próxima mineração'}</p>
 ${vars.length?`<p><span class="badge">${vars.length} criativo(s) · ${totVar} variante(s)</span></p>`+vars.slice(0,3).map(v=>`<div class="funnelStep"><span>${v.variantes}x</span><span>${esc(v.texto.slice(0,160))}</span></div>`).join(''):''}
-<button class="ghost" onclick="toggleWatch('${esc(dom)}')">${w?'★ Na watchlist (remover)':'☆ Vigiar na watchlist'}</button>`})()}<p>${esc(o.nicho)} · ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios · ${o.dias_no_ar??'[PROVA PENDENTE]'} dias · ${esc(o.preco)}</p>
+<button class="ghost" onclick="toggleWatch(${jsArg(dom)})">${w?'★ Na watchlist (remover)':'☆ Vigiar na watchlist'}</button>`})()}<p>${esc(o.nicho)} · ${o.anuncios_ativos??'[PROVA PENDENTE]'} anúncios · ${o.dias_no_ar??'[PROVA PENDENTE]'} dias · ${esc(o.preco)}</p>
 <p>${esc(o.decisao||'')}</p><p>Fonte: ${esc(o.fonte||'[PROVA PENDENTE]')}</p>
-${(o.funil||[]).map(f=>{let fs=Array.isArray(f)?f[0]+': '+f[1]:String(f);let u=(fs.match(/https?:\/\/\S+/)||[])[0];return u?`<div class="funnelStep"><span>${esc(Array.isArray(f)?f[0]:fs.split(':')[0])}</span><span><a target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a> <button class="ghost" onclick="showTab('funnel');document.getElementById('viewUrl').value='${esc(u)}';embedView()">Ver embutido</button></span></div>`:''}).join('')}
+${(o.funil||[]).map(f=>{let fs=Array.isArray(f)?f[0]+': '+f[1]:String(f);let u=(fs.match(/https?:\/\/\S+/)||[])[0];return u?`<div class="funnelStep"><span>${esc(Array.isArray(f)?f[0]:fs.split(':')[0])}</span><span><a target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a> <button class="ghost" onclick="showTab('funnel');document.getElementById('viewUrl').value=${jsArg(u)};embedView()">Ver embutido</button></span></div>`:''}).join('')}
 <p><a target="_blank" rel="noopener" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=${encodeURIComponent(adLibraryTerm(o))}&search_type=keyword_exact_phrase">Ver anúncios na Biblioteca</a></p>
 ${o.enriquecimento?`<p><span class="badge">Playwright</span> preço ${esc(o.enriquecimento.preco||'[PROVA PENDENTE]')} · checkout ${o.enriquecimento.checkout?'visto':'[PROVA PENDENTE]'} · garantia ${esc(o.enriquecimento.garantia||'[PROVA PENDENTE]')} · ${esc(o.enriquecimento.expert||'[PROVA PENDENTE]')}</p>`:''}
-<button onclick="detail('${esc(o.id)}')">Oferta completa</button> <button class="ghost" onclick="enrichOffer('${esc(o.id)}')">Enriquecer com Playwright</button></article>`).join('')
+<button onclick="detail(${jsArg(o.id)})">Oferta completa</button> <button class="ghost" onclick="enrichOffer(${jsArg(o.id)})">Enriquecer com Playwright</button></article>`).join('')
 :'<p>Nenhuma oferta minerada ainda. Clique em Minerar ofertas agora e as nota 6+ aparecem aqui ao vivo.</p>'}
 setInterval(()=>{if($('tab-mineradas').style.display!='none')renderMineradas()},3000);renderMineradas(true);
 
