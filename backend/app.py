@@ -22,6 +22,7 @@ ALLOWED_ORIGINS = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") i
 TIMEOUT = float(os.getenv("APIFY_TIMEOUT_SECONDS", "45"))
 RATE_LIMIT = int(os.getenv("API_RATE_LIMIT_PER_MINUTE", "60"))
 DATABASE_PATH = os.getenv("DATABASE_PATH", "/data/minerador.db")
+ALLOWED_STATE_KEYS = {"mineradorHistorico", "mineradorWatchlist", "mineradorAlertas", "mineradorActorPreferido"}
 
 app = FastAPI(title="Painel Minerador API", version="1.0.0")
 if ALLOWED_ORIGINS:
@@ -97,6 +98,10 @@ class OffersPayload(BaseModel):
     offers: list[dict[str, Any]] = Field(max_length=10000)
 
 
+class StatePayload(BaseModel):
+    state: dict[str, Any] = Field(max_length=20)
+
+
 class ProxyRequest(BaseModel):
     path: str = Field(min_length=2, max_length=500)
     method: str = Field(default="GET", pattern="^(GET|POST)$")
@@ -135,6 +140,42 @@ async def put_offers(payload: OffersPayload, request: Request):
             (encoded, updated_at),
         )
     return {"ok": True, "count": len(payload.offers), "updated_at": updated_at}
+
+
+
+@app.get("/api/state")
+async def get_state(request: Request):
+    require_panel_key(request)
+    with database() as conn:
+        rows = conn.execute(
+            "SELECT state_key, payload, updated_at FROM app_state WHERE state_key LIKE 'state:%'"
+        ).fetchall()
+    state = {key.split(":", 1)[1]: json.loads(payload) for key, payload, _ in rows}
+    updated_at = max((row[2] for row in rows), default=None)
+    return {"state": state, "updated_at": updated_at}
+
+
+@app.put("/api/state")
+async def put_state(payload: StatePayload, request: Request):
+    require_panel_key(request)
+    unknown = set(payload.state) - ALLOWED_STATE_KEYS
+    if unknown:
+        raise HTTPException(status_code=400, detail="Chave de estado não permitida.")
+    encoded = {
+        key: json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        for key, value in payload.state.items()
+    }
+    if sum(len(value.encode("utf-8")) for value in encoded.values()) > 10_000_000:
+        raise HTTPException(status_code=413, detail="Dados de monitoramento excedem 10 MB.")
+    updated_at = datetime.now(timezone.utc).isoformat()
+    with database() as conn:
+        for key, value in encoded.items():
+            conn.execute(
+                "INSERT INTO app_state(state_key, payload, updated_at) VALUES(?, ?, ?) "
+                "ON CONFLICT(state_key) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at",
+                ("state:" + key, value, updated_at),
+            )
+    return {"ok": True, "count": len(encoded), "updated_at": updated_at}
 
 
 @app.post("/api/apify/proxy")
