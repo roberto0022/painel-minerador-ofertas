@@ -337,7 +337,7 @@ document.getElementById('runStatus').textContent=id+' pronto. Troque a URL, salv
 // ===== Conector Apify completo (REST v2 + MCP) =====
 let currentRun=null,lastItems=[];
 function backendBase(){let v=($('backendUrl')?.value||localStorage.getItem('mineradorBackendUrl')||window.MINERADOR_API_URL||'').trim();return v.replace(/\/$/,'')}
-function backendConfigured(){return !!backendBase()}
+function backendConfigured(){return true}
 async function backendRequest(path,method='GET',body=null){let accessKey=$('backendAccessKey').value.trim();if(!accessKey)throw new Error('Informe a chave de acesso do painel definida em PANEL_API_KEY no servidor.');
 let r;try{r=await fetch((backendBase()||'')+path,{method,headers:{'Content-Type':'application/json','X-Panel-Key':accessKey},body:body==null?undefined:JSON.stringify(body)})}
 catch(e){throw new Error('Não foi possível acessar o backend. Confira URL, HTTPS, CORS e se o serviço está ativo: '+e.message)}
@@ -639,7 +639,7 @@ $('nicheSelect').onchange=()=>{let v=$('nicheSelect').value;if(v=='custom')retur
 let[pr,ni]=v.split('|');$('minePrice2').value=pr;$('mineNiche2').value=ni;
 logEvent('Nicho selecionado',ni+' '+pr)};
 
-$('mineradasBackendStatus').textContent=backendConfigured()?'URL do backend configurada. Teste a conexão na aba Conexões MCP.':'Configure a URL do backend na aba Conexões MCP.';
+$('mineradasBackendStatus').textContent=backendBase()?'URL do backend configurada. Teste a conexão na aba Conexões MCP.':'Será usado o mesmo domínio do painel; configure um proxy /api se o backend estiver no mesmo host.';
 
 // Ações delegadas: nenhum dado externo é interpolado em código JavaScript inline.
 document.addEventListener('click',async e=>{
