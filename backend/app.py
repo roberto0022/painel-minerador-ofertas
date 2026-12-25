@@ -36,8 +36,8 @@ _ALLOWED = [
     (re.compile(r"^/store(?:\?.*)?$"), {"GET"}),
     (re.compile(r"^/acts/[A-Za-z0-9~._-]+/runs$"), {"POST"}),
     (re.compile(r"^/actor-runs/[A-Za-z0-9_-]+$"), {"GET"}),
-    (re.compile(r"^/actor-runs/[A-Za-z0-9-]+/abort$"), {"POST"}),
-    (re.compile(r"^/datasets/[A-Za-z0-9-]+/items(?:\?.*)?$"), {"GET"}),
+    (re.compile(r"^/actor-runs/[A-Za-z0-9_-]+/abort$"), {"POST"}),
+    (re.compile(r"^/datasets/[A-Za-z0-9_-]+/items(?:\?.*)?$"), {"GET"}),
 ]
 
 
