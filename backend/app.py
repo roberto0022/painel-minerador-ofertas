@@ -6,6 +6,10 @@ from collections import defaultdict, deque
 from typing import Any
 
 import httpx
+import json
+import sqlite3
+from pathlib import Path
+from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -16,6 +20,7 @@ PANEL_API_KEY = os.getenv("PANEL_API_KEY", "").strip()
 ALLOWED_ORIGINS = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
 TIMEOUT = float(os.getenv("APIFY_TIMEOUT_SECONDS", "45"))
 RATE_LIMIT = int(os.getenv("API_RATE_LIMIT_PER_MINUTE", "60"))
+DATABASE_PATH = os.getenv("DATABASE_PATH", "/data/minerador.db")
 
 app = FastAPI(title="Painel Minerador API", version="1.0.0")
 if ALLOWED_ORIGINS:
@@ -51,6 +56,24 @@ def validate_apify_path(path: str, method: str) -> str:
     raise ValueError("Endpoint ou método Apify não permitido.")
 
 
+def require_panel_key(request: Request) -> None:
+    if not PANEL_API_KEY:
+        raise HTTPException(status_code=503, detail="PANEL_API_KEY não configurada no servidor.")
+    supplied_key = request.headers.get("x-panel-key", "")
+    if not secrets.compare_digest(supplied_key, PANEL_API_KEY):
+        raise HTTPException(status_code=401, detail="Chave de acesso do painel inválida ou ausente.")
+
+
+def database():
+    path = Path(DATABASE_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path), timeout=10)
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS app_state (state_key TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at TEXT NOT NULL)"
+    )
+    return conn
+
+
 def enforce_rate_limit(key: str) -> None:
     now = time.monotonic()
     bucket = _windows[key]
@@ -59,6 +82,10 @@ def enforce_rate_limit(key: str) -> None:
     if len(bucket) >= RATE_LIMIT:
         raise HTTPException(status_code=429, detail="Limite temporário de requisições atingido.")
     bucket.append(now)
+
+
+class OffersPayload(BaseModel):
+    offers: list[dict[str, Any]] = Field(max_length=10000)
 
 
 class ProxyRequest(BaseModel):
@@ -72,15 +99,40 @@ async def health():
     return {"ok": True, "apify_configured": bool(APIFY_TOKEN), "panel_key_configured": bool(PANEL_API_KEY)}
 
 
+
+@app.get("/api/offers")
+async def get_offers(request: Request):
+    require_panel_key(request)
+    with database() as conn:
+        row = conn.execute(
+            "SELECT payload, updated_at FROM app_state WHERE state_key = 'offers'"
+        ).fetchone()
+    if not row:
+        return {"offers": [], "updated_at": None}
+    return {"offers": json.loads(row[0]), "updated_at": row[1]}
+
+
+@app.put("/api/offers")
+async def put_offers(payload: OffersPayload, request: Request):
+    require_panel_key(request)
+    encoded = json.dumps(payload.offers, ensure_ascii=False, separators=(",", ":"))
+    if len(encoded.encode("utf-8")) > 10_000_000:
+        raise HTTPException(status_code=413, detail="Base de ofertas excede o limite de 10 MB.")
+    updated_at = datetime.now(timezone.utc).isoformat()
+    with database() as conn:
+        conn.execute(
+            "INSERT INTO app_state(state_key, payload, updated_at) VALUES('offers', ?, ?) "
+            "ON CONFLICT(state_key) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at",
+            (encoded, updated_at),
+        )
+    return {"ok": True, "count": len(payload.offers), "updated_at": updated_at}
+
+
 @app.post("/api/apify/proxy")
 async def apify_proxy(payload: ProxyRequest, request: Request):
     client_ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
     enforce_rate_limit(client_ip)
-    if not PANEL_API_KEY:
-        raise HTTPException(status_code=503, detail="PANEL_API_KEY não configurada no servidor.")
-    supplied_key = request.headers.get("x-panel-key", "")
-    if not secrets.compare_digest(supplied_key, PANEL_API_KEY):
-        raise HTTPException(status_code=401, detail="Chave de acesso do painel inválida ou ausente.")
+    require_panel_key(request)
     if not APIFY_TOKEN:
         raise HTTPException(status_code=503, detail="APIFY_TOKEN não configurado no servidor.")
     try:
