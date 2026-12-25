@@ -33,9 +33,11 @@ No Lovable, o conector Apify entra em Connectors → Add custom → MCP server, 
 
 Anúncio ativo é sinal de investimento, não prova de lucro. O que não foi visto fica [PROVA PENDENTE]. Mapa de atenção é inferência, não heatmap real.
 
-## Conector Apify completo
+## Conector Apify com backend seguro
 
-Na aba **Conexões MCP**: cole o token Apify (Console → Settings → API & Integrations), salve localmente, clique **Testar conexão** (`GET /v2/users/me`), busque Actors na Store (`GET /v2/store`), execute um Actor com input JSON (`POST /v2/acts/{id}/runs`), acompanhe o run (`GET /v2/actor-runs/{id}`), aborte se precisar, leia o dataset (`GET /v2/datasets/{id}/items`) e importe os resultados como ofertas para validar. Erros da API aparecem na tela com status e mensagem. O token fica só no navegador do usuário, mascarado, nunca neste repositório.
+O painel não solicita nem guarda o token Apify no navegador. As chamadas passam pelo backend FastAPI, que lê `APIFY_TOKEN` de uma variável de ambiente no servidor e permite somente os endpoints necessários da Apify. A aba **Conexões MCP** recebe a URL pública do backend e a chave `PANEL_API_KEY` (diferente do token Apify), e testa a saúde do serviço e a autenticação Apify. O frontend não contém manipuladores JavaScript inline; ações dinâmicas usam delegação de eventos.
+
+Para instalar no VPS, siga **[DEPLOY_BACKEND.md](DEPLOY_BACKEND.md)**. Há Dockerfile, Docker Compose, exemplo de variáveis em `.env.example`, proxy Nginx, persistência SQLite para ofertas, histórico, watchlist e alertas, além de testes automatizados em `backend/`. A aba Conexões MCP permite baixar/enviar os dados centrais; alterações são sincronizadas automaticamente enquanto a conexão está autenticada. Nunca comite o arquivo `.env`.
 
 ## Mapa do funil, IA via MCP e open source
 
