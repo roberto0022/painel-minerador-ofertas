@@ -10,6 +10,7 @@ import json
 import sqlite3
 from pathlib import Path
 from datetime import datetime, timezone
+from contextlib import contextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -28,7 +29,7 @@ if ALLOWED_ORIGINS:
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
         allow_credentials=False,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PUT"],
         allow_headers=["Content-Type", "X-Panel-Key"],
     )
 
@@ -64,14 +65,22 @@ def require_panel_key(request: Request) -> None:
         raise HTTPException(status_code=401, detail="Chave de acesso do painel inválida ou ausente.")
 
 
+@contextmanager
 def database():
     path = Path(DATABASE_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), timeout=10)
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS app_state (state_key TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at TEXT NOT NULL)"
-    )
-    return conn
+    try:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS app_state (state_key TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at TEXT NOT NULL)"
+        )
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def enforce_rate_limit(key: str) -> None:
@@ -130,9 +139,9 @@ async def put_offers(payload: OffersPayload, request: Request):
 
 @app.post("/api/apify/proxy")
 async def apify_proxy(payload: ProxyRequest, request: Request):
+    require_panel_key(request)
     client_ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
     enforce_rate_limit(client_ip)
-    require_panel_key(request)
     if not APIFY_TOKEN:
         raise HTTPException(status_code=503, detail="APIFY_TOKEN não configurado no servidor.")
     try:
