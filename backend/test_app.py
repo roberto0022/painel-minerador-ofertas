@@ -58,3 +58,22 @@ def test_offers_database_round_trip(tmp_path, monkeypatch):
     assert saved.json()["count"] == 1
     assert loaded.status_code == 200
     assert loaded.json()["offers"] == sample
+
+def test_monitoring_state_round_trip_and_allowlist(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "PANEL_API_KEY", "unit-test-secret")
+    monkeypatch.setattr(app_module, "DATABASE_PATH", str(tmp_path / "state.sqlite"))
+    client = TestClient(app_module.app)
+    headers = {"X-Panel-Key": "unit-test-secret"}
+    state = {
+        "mineradorWatchlist": ["example.com"],
+        "mineradorHistorico": {"example.com": {"snaps": []}},
+    }
+
+    saved = client.put("/api/state", headers=headers, json={"state": state})
+    loaded = client.get("/api/state", headers=headers)
+    rejected = client.put("/api/state", headers=headers, json={"state": {"admin": True}})
+
+    assert saved.status_code == 200
+    assert loaded.status_code == 200
+    assert loaded.json()["state"] == state
+    assert rejected.status_code == 400
