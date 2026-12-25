@@ -1,5 +1,6 @@
 import os
 import re
+import secrets
 import time
 from collections import defaultdict, deque
 from typing import Any
@@ -11,6 +12,7 @@ from pydantic import BaseModel, Field
 
 APIFY_BASE = "https://api.apify.com/v2"
 APIFY_TOKEN = os.getenv("APIFY_TOKEN", "").strip()
+PANEL_API_KEY = os.getenv("PANEL_API_KEY", "").strip()
 ALLOWED_ORIGINS = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
 TIMEOUT = float(os.getenv("APIFY_TIMEOUT_SECONDS", "45"))
 RATE_LIMIT = int(os.getenv("API_RATE_LIMIT_PER_MINUTE", "60"))
@@ -67,13 +69,18 @@ class ProxyRequest(BaseModel):
 
 @app.get("/api/health")
 async def health():
-    return {"ok": True, "apify_configured": bool(APIFY_TOKEN)}
+    return {"ok": True, "apify_configured": bool(APIFY_TOKEN), "panel_key_configured": bool(PANEL_API_KEY)}
 
 
 @app.post("/api/apify/proxy")
 async def apify_proxy(payload: ProxyRequest, request: Request):
     client_ip = request.client.host if request.client else "unknown"
     enforce_rate_limit(client_ip)
+    if not PANEL_API_KEY:
+        raise HTTPException(status_code=503, detail="PANEL_API_KEY não configurada no servidor.")
+    supplied_key = request.headers.get("x-panel-key", "")
+    if not secrets.compare_digest(supplied_key, PANEL_API_KEY):
+        raise HTTPException(status_code=401, detail="Chave de acesso do painel inválida ou ausente.")
     if not APIFY_TOKEN:
         raise HTTPException(status_code=503, detail="APIFY_TOKEN não configurado no servidor.")
     try:
