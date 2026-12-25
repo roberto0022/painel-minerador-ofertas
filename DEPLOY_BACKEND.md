@@ -35,7 +35,7 @@ curl http://127.0.0.1:8000/api/health
 
 A resposta esperada contém `"ok": true` e `"apify_configured": true`. Não retorna o token.
 
-O container escuta somente em `127.0.0.1:8000`; exponha-o à internet por um proxy reverso com HTTPS, não abrindo a porta 8000 publicamente.
+O container escuta somente em `127.0.0.1:8000`; exponha-o à internet por um proxy reverso com HTTPS, não abrindo a porta 8000 publicamente. O banco SQLite fica no volume Docker `minerador-data`, preservado entre reinicializações do container.
 
 ## 3. Proxy reverso Nginx
 
@@ -74,7 +74,8 @@ Depois de habilitar o site e validar a configuração, recarregue o Nginx.
 3. Cole no campo **Chave de acesso do painel** o mesmo valor configurado em `PANEL_API_KEY` no `.env` do servidor. Essa chave é diferente do token Apify e não fica salva no navegador.
 4. Clique em **Salvar endereço do backend**.
 5. Clique em **Testar backend e conexão Apify**.
-6. Só comece a minerar quando o painel indicar que backend e Apify estão conectados.
+6. Use **Baixar ofertas do servidor** para carregar a base central ou **Enviar ofertas para o servidor** para gravar a base local. As alterações posteriores são sincronizadas automaticamente enquanto o endereço e a chave estiverem preenchidos.
+7. Só comece a minerar quando o painel indicar que backend e Apify estão conectados.
 
 Se o frontend e o backend estiverem no mesmo domínio, deixe a URL vazia e configure o proxy reverso para encaminhar `/api/` ao serviço.
 
@@ -86,7 +87,7 @@ python -m pip install -r requirements.txt
 pytest -q
 ```
 
-Os testes verificam a lista de endpoints permitidos e rejeitam caminhos arbitrários. Faça também um teste real de conexão pelo painel após publicar o serviço.
+Os testes verificam a lista de endpoints permitidos, rejeitam caminhos arbitrários, exigem a chave do painel e testam gravação/leitura do SQLite. A verificação do frontend usa Node para validar a sintaxe JavaScript e impedir atributos de eventos inline. Faça também um teste real de conexão pelo painel após publicar o serviço.
 
 ## Segurança e limitações
 
