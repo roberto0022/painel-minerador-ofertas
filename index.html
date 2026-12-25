@@ -616,8 +616,8 @@ logEvent('Nicho selecionado',ni+' '+pr)};
 
 $('saveTokenMineradas').onclick=()=>{let t=$('tokenMineradas').value.trim();
 if(!t){toast('Token vazio','Cole o token primeiro.');return}
-localStorage.setItem('apifyToken',t);localStorage.setItem('apifyTokenLocal',t);$('tokenMineradas').value='';
-$('mineradasStatus').textContent='Token salvo neste aparelho. Agora clique em Minerar ofertas agora.';
-toast('Token salvo','Neste aparelho, mascarado.',true)};
+sessionStorage.setItem('apifyTokenSession',t);$('tokenMineradas').value='';
+$('mineradasStatus').textContent='Token guardado apenas nesta sessão. Ao fechar o navegador, será necessário informar novamente.';
+toast('Token salvo','Disponível somente nesta sessão.',true)};
 if(sessionStorage.getItem('apifyTokenSession'))$('mineradasStatus').textContent='Token disponível nesta sessão do navegador.';
 </script></body></html>
