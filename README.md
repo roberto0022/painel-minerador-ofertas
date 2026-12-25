@@ -37,7 +37,7 @@ Anúncio ativo é sinal de investimento, não prova de lucro. O que não foi vis
 
 O painel não solicita nem guarda o token Apify no navegador. As chamadas passam pelo backend FastAPI, que lê `APIFY_TOKEN` de uma variável de ambiente no servidor e permite somente os endpoints necessários da Apify. A aba **Conexões MCP** recebe a URL pública do backend e a chave `PANEL_API_KEY` (diferente do token Apify), e testa a saúde do serviço e a autenticação Apify. O frontend não contém manipuladores JavaScript inline; ações dinâmicas usam delegação de eventos.
 
-Para instalar no VPS, siga **[DEPLOY_BACKEND.md](DEPLOY_BACKEND.md)**. Há Dockerfile, Docker Compose, exemplo de variáveis em `.env.example`, proxy Nginx, persistência SQLite e testes de allowlist em `backend/`. A aba Conexões MCP permite baixar a base central ou enviar a base local; alterações são sincronizadas automaticamente quando a conexão está configurada. Nunca comite o arquivo `.env`.
+Para instalar no VPS, siga **[DEPLOY_BACKEND.md](DEPLOY_BACKEND.md)**. Há Dockerfile, Docker Compose, exemplo de variáveis em `.env.example`, proxy Nginx, persistência SQLite para ofertas, histórico, watchlist e alertas, além de testes automatizados em `backend/`. A aba Conexões MCP permite baixar/enviar os dados centrais; alterações são sincronizadas automaticamente enquanto a conexão está autenticada. Nunca comite o arquivo `.env`.
 
 ## Mapa do funil, IA via MCP e open source
 
